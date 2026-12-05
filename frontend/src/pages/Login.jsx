@@ -1,5 +1,5 @@
-import React, { useContext, useState } from "react";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { useContext, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { AuthContext } from "../context/AuthContext";
@@ -8,7 +8,8 @@ import { toast } from "react-toastify";
 export default function Login() {
   const navigate = useNavigate();
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-  const { storeTokenInLS, isLoggedIn, user } = useContext(AuthContext);
+  const { storeTokenInLS, isLoggedIn, isLoadingUser, user } =
+    useContext(AuthContext);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -35,14 +36,13 @@ export default function Login() {
       );
 
       if (response.status === 200) {
-        storeTokenInLS(response.data.token);
-        if (response.data.isAdmin) {
-          navigate("/admin");
-          toast.success(response?.data?.message || "LogIn Successfull!");
-        } else {
-          navigate("/app");
-          toast.success(response?.data?.message || "LogIn Successfull!");
+        if (!response.data.isAdmin) {
+          toast.error("Admin access only.");
+          return;
         }
+        storeTokenInLS(response.data.token);
+        navigate("/admin");
+        toast.success(response?.data?.message || "LogIn Successfull!");
         setPayload({
           email: "",
           password: "",
@@ -63,8 +63,19 @@ export default function Login() {
     }
   };
 
+  if (isLoggedIn && isLoadingUser) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#7F88A2] text-white">
+        Checking administrator access...
+      </div>
+    );
+  }
   if (isLoggedIn && user) {
-    return user.is_admin ? <Navigate to="/admin" /> : <Navigate to="/app" />;
+    return user.is_admin ? (
+      <Navigate to="/admin" replace />
+    ) : (
+      <Navigate to="/logout" replace />
+    );
   }
   return (
     <div className="min-h-screen bg-[#7F88A2] flex items-center justify-center p-6">
@@ -81,28 +92,13 @@ export default function Login() {
 
           {/* Right */}
           <div className="flex flex-col justify-center px-6 py-8 sm:px-8 lg:px-12 lg:py-10">
-            {/* Back */}
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="mb-6 flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 transition hover:bg-gray-100"
-            >
-              <ArrowLeft size={18} strokeWidth={2.2} />
-            </button>
-
             {/* Heading */}
             <h1 className="text-5xl font-semibold tracking-tight text-black">
               Welcome Back
             </h1>
 
             <p className="mt-2 text-[15px] text-gray-500">
-              Don't have an account?
-              <span
-                onClick={() => navigate("/signup")}
-                className="ml-1 cursor-pointer font-semibold text-black hover:underline"
-              >
-                Sign Up
-              </span>
+              Sign in with an administrator account.
             </p>
 
             {/* Form */}

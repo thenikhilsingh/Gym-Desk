@@ -13,14 +13,6 @@ const getUserbyEmailButWithoutPassword = async (email) => {
   return user.rows[0];
 };
 
-const createUser = async (firstName, lastName, email, password) => {
-  const create = await pool.query(
-    "INSERT INTO users (first_name,last_name,email,password) VALUES ($1,$2,$3,$4)  RETURNING id, first_name, last_name, email, is_admin, created_at",
-    [firstName, lastName, email, password],
-  );
-  return create.rows[0];
-};
-
 const addPlan = async (planName, duration, price, description, isActive) => {
   const create = await pool.query(
     `
@@ -404,123 +396,9 @@ WHERE payment_status = 'Paid';
   };
 };
 
-const getTrainers = async () => {
-  const trainers = await pool.query("SELECT * FROM trainers ");
-  return trainers.rows;
-};
-
-const insertTrainer = async (
-  firstName,
-  lastName,
-  phone,
-  email,
-  specialization,
-  salary,
-  joiningDate,
-  profileImageURL,
-  profileImagePublicId,
-) => {
-  const trainer = await pool.query(
-    `
-    INSERT INTO trainers (first_name,last_name,phone,email,specialization,salary,joining_date,profile_image_url,profile_image_public_id)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-    RETURNING *
-    `,
-    [
-      firstName,
-      lastName,
-      phone,
-      email,
-      specialization,
-      salary,
-      joiningDate,
-      profileImageURL,
-      profileImagePublicId,
-    ],
-  );
-  return trainer.rows[0];
-};
-
-const getTrainerById = async (trainerId) => {
-  const trainer = await pool.query("SELECT * FROM trainers WHERE id=$1", [
-    trainerId,
-  ]);
-  return trainer.rows[0];
-};
-
-const updateTrainer = async (
-  trainerId,
-  firstName,
-  lastName,
-  phone,
-  email,
-  specialization,
-  salary,
-  joiningDate,
-  profileImageURL,
-  profileImagePublicId,
-) => {
-  const trainer = await pool.query(
-    `
-    UPDATE trainers
-    SET first_name=COALESCE($2,first_name),
-    last_name=COALESCE($3,last_name),
-    phone=COALESCE($4,phone),
-    email=COALESCE($5,email),
-    specialization=COALESCE($6,specialization),
-    salary=COALESCE($7,salary),
-    joining_date=COALESCE($8,joining_date),
-    profile_image_url=COALESCE($9,profile_image_url),
-    profile_image_public_id=COALESCE($10,profile_image_public_id),
-    updated_at=CURRENT_TIMESTAMP
-    WHERE id=$1
-    RETURNING *
-    `,
-    [
-      trainerId,
-      firstName,
-      lastName,
-      phone,
-      email,
-      specialization,
-      salary,
-      joiningDate,
-      profileImageURL,
-      profileImagePublicId,
-    ],
-  );
-  return trainer.rows[0];
-};
-
-const toggleTrainerActiveStatus = async (trainerId, status) => {
-  const toggle = await pool.query(
-    `
-    UPDATE trainers 
-    SET status=$2,
-    updated_at=CURRENT_TIMESTAMP
-    WHERE id=$1
-    RETURNING *
-    `,
-    [trainerId, status],
-  );
-  return toggle.rows[0];
-};
-
-const trainersStatCardDetails = async () => {
-  const details = await pool.query(`
-      SELECT
-      COUNT(*) AS total_trainers,
-      COUNT(*) FILTER (WHERE status = TRUE) AS total_active_trainers,
-      COUNT(*) FILTER (WHERE status = FALSE) AS total_inactive_trainers
-      FROM trainers;
-    `);
-  return details.rows[0];
-};
-
 module.exports = {
   getUserbyEmail,
   getUserbyEmailButWithoutPassword,
-  createUser,
   addPlan,
   getAllPlans,
   getPlanStats,
@@ -544,10 +422,4 @@ module.exports = {
   hasMembershipHistory,
   getMembersModuleStatsValues,
   getMembershipsModuleStatsValue,
-  getTrainers,
-  insertTrainer,
-  getTrainerById,
-  updateTrainer,
-  toggleTrainerActiveStatus,
-  trainersStatCardDetails,
 };

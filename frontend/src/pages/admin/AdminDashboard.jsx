@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Users,
   UserCheck,
@@ -137,58 +136,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Bottom */}
-      <div className="grid xl:grid-cols-3 gap-6 mt-8">
-        {/* Recent Payments */}
-        <div className="xl:col-span-2 bg-white rounded-2xl shadow-sm p-6">
-          <h2 className="text-xl font-semibold mb-6">Recent Payments</h2>
-
-          <table className="w-full">
-            <thead className="text-gray-500">
-              <tr>
-                <th className="text-left py-3">Member</th>
-                <th className="text-left">Amount</th>
-                <th className="text-left">Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {["dummydata", "dummydata", "dummydata", "dummydata"].map((name) => (
-                <tr key={name} className="border-t">
-                  <td className="py-4">{name}</td>
-
-                  <td>₹3000</td>
-
-                  <td>
-                    <span className="bg-green-100 text-green-600 px-3 py-1 rounded-full text-sm">
-                      Paid
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pending */}
-        <div className="bg-white rounded-2xl shadow-sm p-6">
-          <h2 className="text-xl font-semibold mb-6">Pending Payments</h2>
-
-          <div className="space-y-5">
-            {["dummydata", "dummydata", "dummydata"].map((member) => (
-              <div key={member} className="flex justify-between items-center">
-                <div>
-                  <h3 className="font-semibold">{member}</h3>
-
-                  <p className="text-gray-500 text-sm">Gold Plan</p>
-                </div>
-
-                <p className="font-semibold">₹3000</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

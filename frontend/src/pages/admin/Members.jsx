@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Users,
@@ -13,10 +13,13 @@ import useAxios from "../../hooks/useAxios";
 import useFormatDate from "../../hooks/useFormatDate";
 import DeleteMemberModal from "../../components/admin/DeleteMemberModal";
 import ViewMemberModal from "../../components/admin/ViewMemberModal";
+import TableViewToggle from "../../components/admin/TableViewToggle";
+import useTableView from "../../hooks/useTableView";
 
 export default function Members() {
   const api = useAxios();
   const { formatDate } = useFormatDate();
+  const [view, setView] = useTableView("members-list-view");
   const [openMemberModal, setOpenMemberModal] = useState(false);
   const [openViewModal, setOpenViewModal] = useState(false);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
@@ -61,25 +64,28 @@ export default function Members() {
   }, []);
 
   return (
-    <div className="p-6 bg-gray-100 min-h-screen">
+    <div className="min-h-screen bg-gray-100 p-4 sm:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Members</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">Members</h1>
           <p className="text-gray-500">Manage all gym members.</p>
         </div>
 
-        <button
-          onClick={() => {
-            setIsEdit(false);
-            setSelectedMember(null);
-            setOpenMemberModal(true);
-          }}
-          className="flex items-center gap-2 bg-black text-white px-5 py-3 rounded-lg hover:bg-gray-800"
-        >
-          <Plus size={18} />
-          Add Member
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <TableViewToggle view={view} onChange={setView} />
+          <button
+            onClick={() => {
+              setIsEdit(false);
+              setSelectedMember(null);
+              setOpenMemberModal(true);
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-black px-5 py-3 text-white hover:bg-gray-800 sm:w-auto"
+          >
+            <Plus size={18} />
+            Add Member
+          </button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -104,7 +110,71 @@ export default function Members() {
       </div>
 
       {/* Members Table */}
-      <div className="bg-white rounded-xl shadow overflow-hidden">
+      {view === "cards" ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {members.length ? (
+            members.map((member) => (
+              <article
+                key={member.id}
+                className="rounded-xl border border-gray-100 bg-white p-5 shadow"
+              >
+                <h2 className="text-lg font-semibold">{`${member.first_name} ${member.last_name}`}</h2>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-gray-500">Phone</dt>
+                    <dd className="text-right">{member.phone}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-gray-500">Gender</dt>
+                    <dd className="text-right">{member.gender}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-gray-500">Join Date</dt>
+                    <dd className="text-right">{formatDate(member.join_date)}</dd>
+                  </div>
+                </dl>
+                <div className="mt-5 flex justify-end gap-3 border-t pt-4">
+                  <button
+                    aria-label={`Edit ${member.first_name} ${member.last_name}`}
+                    onClick={() => {
+                      setIsEdit(true);
+                      setSelectedMember(member.id);
+                      setOpenMemberModal(true);
+                    }}
+                    className="text-blue-600 hover:text-blue-800"
+                  >
+                    <Pencil size={18} />
+                  </button>
+                  <button
+                    aria-label={`View ${member.first_name} ${member.last_name}`}
+                    onClick={() => {
+                      setSelectedMember(member.id);
+                      setOpenViewModal(true);
+                    }}
+                    className="text-gray-600 hover:text-black"
+                  >
+                    <Eye size={18} />
+                  </button>
+                  <button
+                    aria-label={`Delete ${member.first_name} ${member.last_name}`}
+                    onClick={() => {
+                      setSelectedMember(member.id);
+                      setOpenDeleteModal(true);
+                    }}
+                    className="text-red-600 hover:text-red-800"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+              </article>
+            ))
+          ) : (
+            <p className="col-span-full rounded-xl bg-white py-8 text-center font-medium text-gray-500">
+              No members found
+            </p>
+          )}
+        </div>
+      ) : (
         <div className="bg-white rounded-xl shadow overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -139,6 +209,7 @@ export default function Members() {
                         <td className="p-4">
                           <div className="flex justify-center gap-3">
                             <button
+                              aria-label={`Edit ${member.first_name} ${member.last_name}`}
                               onClick={() => {
                                 setIsEdit(true);
                                 setSelectedMember(member.id);
@@ -150,6 +221,7 @@ export default function Members() {
                             </button>
 
                             <button
+                              aria-label={`View ${member.first_name} ${member.last_name}`}
                               onClick={() => {
                                 setSelectedMember(member.id);
                                 setOpenViewModal(true);
@@ -160,6 +232,7 @@ export default function Members() {
                             </button>
 
                             <button
+                              aria-label={`Delete ${member.first_name} ${member.last_name}`}
                               onClick={() => {
                                 setSelectedMember(member.id);
                                 setOpenDeleteModal(true);
@@ -178,7 +251,7 @@ export default function Members() {
             </table>
           </div>
         </div>
-      </div>
+      )}
       <MemberModal
         openMemberModal={openMemberModal}
         closeModal={closeModal}

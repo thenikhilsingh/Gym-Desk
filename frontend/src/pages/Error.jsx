@@ -1,5 +1,3 @@
-import React from "react";
-
 export default function Error404() {
   return (
     <div className="min-h-screen bg-[#F8F8F8] flex flex-col items-center justify-center p-6 font-sans antialiased text-center">
@@ -37,7 +35,7 @@ export default function Error404() {
       </p>
 
       <a
-        href="/app"
+        href="/admin"
         className="inline-block bg-[#FF8038] text-white font-semibold px-8 py-3 rounded-md shadow-lg hover:bg-[#E67029] transition-colors duration-200"
       >
         Back To Dashboard

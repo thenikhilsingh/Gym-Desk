@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import { useContext, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import Sidebar from "../../components/admin/Sidebar";
@@ -6,10 +6,20 @@ import { AuthContext } from "../../context/AuthContext";
 
 export default function Admin() {
   const [openSidebar, setOpenSidebar] = useState(false);
-  const { isLoggedIn, user } = useContext(AuthContext);
+  const { isLoggedIn, isLoadingUser, user } = useContext(AuthContext);
 
-  if (!isLoggedIn && !user.is_admin) {
-    return <Navigate to="/" />;
+  if (!isLoggedIn) {
+    return <Navigate to="/" replace />;
+  }
+  if (isLoadingUser || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-gray-600">
+        Checking administrator access...
+      </div>
+    );
+  }
+  if (!user.is_admin) {
+    return <Navigate to="/logout" replace />;
   }
   return (
     <div className="flex h-screen overflow-hidden bg-[#F6F8FC]">
@@ -52,7 +62,7 @@ export default function Admin() {
       {/* Main Content */}
       <main className="flex-1 h-screen overflow-y-auto bg-[#F6F8FC]">
         {/* Mobile Navbar */}
-        <div className="flex lg:hidden items-center justify-between bg-white shadow-sm px-5 py-4 fixed w-full">
+        <div className="fixed left-0 right-0 top-0 z-40 flex items-center justify-between bg-white px-5 py-4 shadow-sm lg:hidden">
           <button onClick={() => setOpenSidebar(true)}>
             <Menu size={28} />
           </button>
@@ -60,7 +70,9 @@ export default function Admin() {
           <h1 className="text-xl font-bold">GYM DESK</h1>
         </div>
 
-        <Outlet />
+        <div className="pt-16 lg:pt-0">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

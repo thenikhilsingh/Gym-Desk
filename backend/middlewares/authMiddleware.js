@@ -15,6 +15,9 @@ const authMiddleware = async (req, res, next) => {
     const isVerified = jwt.verify(jwtToken, process.env.JWT_SECRET_KEY);
 
     const userData = await getUserbyEmailButWithoutPassword(isVerified.email);
+    if (!userData?.is_admin) {
+      return res.status(403).json({ message: "Admin access only." });
+    }
 
     req.user = userData;
     req.token = token;
