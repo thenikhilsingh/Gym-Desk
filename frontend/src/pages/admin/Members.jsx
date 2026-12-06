@@ -9,6 +9,7 @@ import {
   Trash2,
   Eye,
   Phone,
+  MessageCircle,
   CalendarDays,
   IdCard,
   UserRound,
@@ -25,6 +26,26 @@ import Plans from "./Plans";
 import MembershipsModal from "../../components/admin/MembershipsModal";
 import CancelMembershipModal from "../../components/admin/CancelMembershipModal";
 import { getMembershipPaymentSummary } from "../../utils/membershipPayments";
+
+const getMemberPhoneLinks = (phone) => {
+  const rawPhone = String(phone ?? "").trim();
+  const callNumber = rawPhone.replace(/[^\d+]/g, "");
+  let whatsappNumber = rawPhone.replace(/\D/g, "");
+
+  if (whatsappNumber.startsWith("00")) {
+    whatsappNumber = whatsappNumber.slice(2);
+  }
+  if (whatsappNumber.length === 10) {
+    whatsappNumber = `91${whatsappNumber}`;
+  } else if (whatsappNumber.length === 11 && whatsappNumber.startsWith("0")) {
+    whatsappNumber = `91${whatsappNumber.slice(1)}`;
+  }
+
+  return {
+    callNumber,
+    whatsappNumber: whatsappNumber.length >= 7 ? whatsappNumber : "",
+  };
+};
 
 export default function Members() {
   const api = useAxios();
@@ -292,6 +313,8 @@ export default function Members() {
               isExpiredMembership,
               hasAmountDue,
             }) => {
+            const fullName = `${member.first_name} ${member.last_name}`;
+            const phoneLinks = getMemberPhoneLinks(member.phone);
             const cardColors = isExpiredMembership
               ? {
                   border: "border-red-200",
@@ -457,7 +480,7 @@ export default function Members() {
                     </div>
                   </dl>
 
-                  <div className="mt-5 grid grid-cols-4 border-t border-gray-200 pt-3">
+                  <div className="mt-5 grid grid-cols-6 border-t border-gray-200 pt-3">
                     <button
                       aria-label={`Edit ${member.first_name} ${member.last_name}`}
                       onClick={() => {
@@ -481,8 +504,53 @@ export default function Members() {
                       <Eye size={18} aria-hidden="true" />
                       View
                     </button>
+                    {phoneLinks.callNumber ? (
+                      <a
+                        aria-label={`Call ${fullName}`}
+                        href={`tel:${phoneLinks.callNumber}`}
+                        className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[9px] font-medium text-blue-700 transition hover:bg-blue-50 sm:px-1 sm:text-xs"
+                      >
+                        <Phone size={18} aria-hidden="true" />
+                        Call
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Call ${fullName}; no phone number available`}
+                        disabled
+                        title="Add a phone number to enable calling"
+                        className="flex min-h-12 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[9px] font-medium text-gray-300 sm:px-1 sm:text-xs"
+                      >
+                        <Phone size={18} aria-hidden="true" />
+                        Call
+                      </button>
+                    )}
+                    {phoneLinks.whatsappNumber ? (
+                      <a
+                        aria-label={`Open WhatsApp chat with ${fullName}`}
+                        href={`https://wa.me/${phoneLinks.whatsappNumber}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="WhatsApp"
+                        className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[9px] font-medium text-green-700 transition hover:bg-green-50 sm:px-1 sm:text-xs"
+                      >
+                        <MessageCircle size={18} aria-hidden="true" />
+                        WA
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Open WhatsApp chat with ${fullName}; no phone number available`}
+                        disabled
+                        title="Add a valid phone number to enable WhatsApp"
+                        className="flex min-h-12 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[9px] font-medium text-gray-300 sm:px-1 sm:text-xs"
+                      >
+                        <MessageCircle size={18} aria-hidden="true" />
+                        WA
+                      </button>
+                    )}
                     <button
-                      aria-label={`${isActiveMembership ? "Renew plan for" : "Assign plan to"} ${member.first_name} ${member.last_name}`}
+                      aria-label={`${isActiveMembership ? "Renew plan for" : "Assign plan to"} ${fullName}`}
                       onClick={() => {
                         setIsEditMembership(false);
                         setSelectedMembership(null);
