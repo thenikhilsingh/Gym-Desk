@@ -4,7 +4,6 @@ const {
   updateMemberById,
   getMemberById,
   deleteMemberById,
-  hasMembershipHistory,
   getMembersModuleStatsValues,
   getPlanById,
   createMemberWithMembership,
@@ -291,20 +290,35 @@ const deleteMember = async (req, res) => {
       });
     }
 
-    const hasMembership = await hasMembershipHistory(memberId);
-    if (hasMembership) {
-      return res.status(409).json({
-        message: "This member has membership history and cannot be deleted.",
+    const deletedMember = await deleteMemberById(memberId);
+    if (!deletedMember) {
+      return res.status(404).json({
+        message: "Member not found",
       });
     }
-    // Delete previous image if it exists
-    if (member.profile_image_public_id) {
-      await cloudinary.uploader.destroy(member.profile_image_public_id);
+
+    let profileImageWarning;
+    if (deletedMember.profile_image_public_id) {
+      try {
+        await cloudinary.uploader.destroy(
+          deletedMember.profile_image_public_id,
+        );
+      } catch (cleanupError) {
+        console.error(
+          "Member and memberships were deleted, but the profile image cleanup failed.",
+          cleanupError,
+        );
+        profileImageWarning =
+          "The member and memberships were deleted, but the profile image could not be removed.";
+      }
     }
-    const deletedMember = await deleteMemberById(memberId);
     return res
       .status(200)
-      .json({ message: "member deleted successfully", deletedMember });
+      .json({
+        message: "member and associated memberships deleted successfully",
+        deletedMember,
+        warning: profileImageWarning,
+      });
   } catch (error) {
     console.log(error);
     return res.status(500).json({ message: "Internal Server Error" });

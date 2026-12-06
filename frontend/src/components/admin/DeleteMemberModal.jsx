@@ -9,6 +9,7 @@ export default function DeleteMemberModal({
   selectedMember,
   getMembers,
   getMemberStats,
+  getMemberships,
 }) {
   const api = useAxios();
   const [memberName, setMemberName] = useState("");
@@ -42,10 +43,14 @@ export default function DeleteMemberModal({
       if (response.status === 200) {
         getMembers();
         getMemberStats();
+        getMemberships?.();
         closeModal();
         toast.success(
           response?.data?.message || "Member deleted successfully!",
         );
+        if (response.data.warning) {
+          toast.info(response.data.warning);
+        }
       }
     } catch (error) {
       console.log(error);
@@ -86,8 +91,9 @@ export default function DeleteMemberModal({
             This will permanently delete{" "}
             <span className="font-semibold text-black">
               {memberName || "this member"}
-            </span>
-            . This action cannot be undone.
+            </span>{" "}
+            and all associated membership records, including payment details.
+            This action cannot be undone.
           </p>
         </div>
 

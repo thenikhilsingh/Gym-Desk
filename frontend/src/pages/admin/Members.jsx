@@ -430,6 +430,7 @@ export default function Members() {
         selectedMember={selectedMember}
         getMembers={getMembers}
         getMemberStats={getMemberStats}
+        getMemberships={getMemberships}
       />
       {openPlansModal && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-2 sm:p-5">

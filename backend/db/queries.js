@@ -281,11 +281,36 @@ const getMemberById = async (memberId) => {
 };
 
 const deleteMemberById = async (memberId) => {
-  const member = await pool.query(
-    "DELETE FROM members WHERE id=$1 RETURNING *",
-    [memberId],
-  );
-  return member.rows[0];
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    const memberResult = await client.query(
+      "SELECT * FROM members WHERE id=$1 FOR UPDATE",
+      [memberId],
+    );
+    if (!memberResult.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query(
+      "DELETE FROM member_memberships WHERE member_id=$1",
+      [memberId],
+    );
+    const deletedMember = await client.query(
+      "DELETE FROM members WHERE id=$1 RETURNING *",
+      [memberId],
+    );
+
+    await client.query("COMMIT");
+    return deletedMember.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 const getAllMemberships = async () => {
@@ -425,20 +450,6 @@ const cancelMembershipById = async (membershipId) => {
   return membership.rows[0];
 };
 
-const hasMembershipHistory = async (memberId) => {
-  const result = await pool.query(
-    `
-    SELECT 1
-    FROM member_memberships
-    WHERE member_id = $1
-    LIMIT 1;
-    `,
-    [memberId],
-  );
-
-  return result.rows.length > 0;
-};
-
 const getMembersModuleStatsValues = async () => {
   const activeMembers = await pool.query(`
 SELECT COUNT(*) AS active_members
@@ -510,7 +521,6 @@ module.exports = {
   updateMembershipById,
   getMembershipById,
   cancelMembershipById,
-  hasMembershipHistory,
   getMembersModuleStatsValues,
   getMembershipsModuleStatsValue,
 };
