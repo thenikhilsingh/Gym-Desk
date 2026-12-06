@@ -4,6 +4,7 @@ import {
   Users,
   UserCheck,
   UserX,
+  Clock3,
   Pencil,
   Trash2,
   Eye,
@@ -12,6 +13,7 @@ import {
   IdCard,
   UserRound,
   Settings2,
+  Search,
   X,
 } from "lucide-react";
 import MemberModal from "../../components/admin/MemberModal";
@@ -40,27 +42,10 @@ export default function Members() {
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
-  const [stats, setStats] = useState({
-    totalActiveMembers: 0,
-    totalExpiredMembers: 0,
-  });
+  const [memberFilter, setMemberFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const closeModal = () => {
     setOpenMemberModal(false);
-  };
-
-  const getMemberStats = async () => {
-    try {
-      const response = await api.get("/api/members/stats");
-
-      if (response.status === 200) {
-        setStats({
-          totalActiveMembers: response.data.totalActiveMembers,
-          totalExpiredMembers: response.data.totalExpiredMembers,
-        });
-      }
-    } catch (error) {
-      console.log(error);
-    }
   };
 
   const [members, setMembers] = useState([]);
@@ -85,7 +70,6 @@ export default function Members() {
 
   useEffect(() => {
     getMembers();
-    getMemberStats();
     getMemberships();
   }, []);
 
@@ -110,15 +94,62 @@ export default function Members() {
     );
   };
 
-  const getLatestMembershipPaymentSummary = (memberId) => {
-    const membership = getLatestMembership(memberId);
-    return membership
+  const memberCardData = members.map((member) => {
+    const latestMembership = getLatestMembership(member.id);
+    const paymentSummary = latestMembership
       ? getMembershipPaymentSummary(
-          membership.total_amount,
-          membership.amount_paid,
+          latestMembership.total_amount,
+          latestMembership.amount_paid,
         )
       : null;
+    const isActiveMembership = isCurrentMembership(latestMembership);
+
+    return {
+      member,
+      latestMembership,
+      paymentSummary,
+      isActiveMembership,
+      isExpiredMembership:
+        latestMembership &&
+        !latestMembership.is_cancelled &&
+        !isActiveMembership,
+      hasAmountDue: paymentSummary?.dueAmount > 0,
+    };
+  });
+  const memberCounts = {
+    all: memberCardData.length,
+    active: memberCardData.filter((card) => card.isActiveMembership).length,
+    expired: memberCardData.filter((card) => card.isExpiredMembership).length,
+    pending: memberCardData.filter((card) => card.hasAmountDue).length,
   };
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredMemberCards = memberCardData.filter((card) => {
+    const matchesStatus =
+      memberFilter === "active"
+        ? card.isActiveMembership
+        : memberFilter === "expired"
+          ? card.isExpiredMembership
+          : memberFilter === "pending"
+            ? card.hasAmountDue
+            : true;
+    if (!matchesStatus || !normalizedSearch) return matchesStatus;
+
+    const searchText = [
+      `${card.member.first_name} ${card.member.last_name}`,
+      card.member.phone,
+      card.member.id,
+      card.latestMembership?.planname,
+    ]
+      .filter((value) => value !== null && value !== undefined)
+      .join(" ")
+      .toLowerCase();
+
+    return searchText.includes(normalizedSearch);
+  });
+  const statCardClass = (filter) =>
+    `w-full min-w-0 rounded-xl bg-white p-2 text-center shadow transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:p-5 sm:text-left ${
+      memberFilter === filter ? "ring-2 ring-blue-500" : ""
+    }`;
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 sm:p-6">
@@ -152,38 +183,155 @@ export default function Members() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-        <div className="bg-white rounded-xl shadow p-5">
-          <Users size={28} className="text-blue-600 mb-3" />
-          <h2 className="text-3xl font-bold">{members.length}</h2>
-          <p className="text-gray-500">Total Members</p>
-        </div>
+      <div className="mb-6 grid grid-cols-4 gap-2 sm:gap-5">
+        <button
+          type="button"
+          aria-pressed={memberFilter === "all"}
+          onClick={() => setMemberFilter("all")}
+          className={statCardClass("all")}
+        >
+          <Users
+            size={28}
+            className="mx-auto mb-2 h-5 w-5 text-blue-600 sm:mx-0 sm:mb-3 sm:h-7 sm:w-7"
+          />
+          <h2 className="text-xl font-bold sm:text-3xl">{memberCounts.all}</h2>
+          <p className="text-[10px] leading-tight text-gray-500 sm:text-base">
+            Total Members
+          </p>
+        </button>
 
-        <div className="bg-white rounded-xl shadow p-5">
-          <UserCheck size={28} className="text-green-600 mb-3" />
-          <h2 className="text-3xl font-bold">{stats.totalActiveMembers}</h2>
-          <p className="text-gray-500">Active Members</p>
-        </div>
+        <button
+          type="button"
+          aria-pressed={memberFilter === "active"}
+          onClick={() => setMemberFilter("active")}
+          className={statCardClass("active")}
+        >
+          <UserCheck
+            size={28}
+            className="mx-auto mb-2 h-5 w-5 text-green-600 sm:mx-0 sm:mb-3 sm:h-7 sm:w-7"
+          />
+          <h2 className="text-xl font-bold sm:text-3xl">{memberCounts.active}</h2>
+          <p className="text-[10px] leading-tight text-gray-500 sm:text-base">
+            Active Members
+          </p>
+        </button>
 
-        <div className="bg-white rounded-xl shadow p-5">
-          <UserX size={28} className="text-red-600 mb-3" />
-          <h2 className="text-3xl font-bold">{stats.totalExpiredMembers}</h2>
-          <p className="text-gray-500">Expired Members</p>
-        </div>
+        <button
+          type="button"
+          aria-pressed={memberFilter === "expired"}
+          onClick={() => setMemberFilter("expired")}
+          className={statCardClass("expired")}
+        >
+          <UserX
+            size={28}
+            className="mx-auto mb-2 h-5 w-5 text-red-600 sm:mx-0 sm:mb-3 sm:h-7 sm:w-7"
+          />
+          <h2 className="text-xl font-bold sm:text-3xl">{memberCounts.expired}</h2>
+          <p className="text-[10px] leading-tight text-gray-500 sm:text-base">
+            Expired Members
+          </p>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={memberFilter === "pending"}
+          onClick={() => setMemberFilter("pending")}
+          className={statCardClass("pending")}
+        >
+          <Clock3
+            size={28}
+            className="mx-auto mb-2 h-5 w-5 text-yellow-600 sm:mx-0 sm:mb-3 sm:h-7 sm:w-7"
+          />
+          <h2 className="text-xl font-bold sm:text-3xl">{memberCounts.pending}</h2>
+          <p className="text-[10px] leading-tight text-gray-500 sm:text-base">
+            Pending Members
+          </p>
+        </button>
+      </div>
+
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+        <label className="relative block flex-1">
+          <span className="sr-only">Search members</span>
+          <Search
+            size={18}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search by name, phone, member ID, or plan"
+            className="w-full rounded-xl border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+          />
+        </label>
+        {(memberFilter !== "all" || searchQuery.trim()) && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setMemberFilter("all");
+            }}
+            className="flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+          >
+            <X size={16} aria-hidden="true" />
+            Clear search and filters
+          </button>
+        )}
       </div>
 
       {/* Member Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {members.length ? (
-            members.map((member) => (
+        {filteredMemberCards.length ? (
+          filteredMemberCards.map(
+            ({
+              member,
+              latestMembership,
+              paymentSummary,
+              isActiveMembership,
+              isExpiredMembership,
+              hasAmountDue,
+            }) => {
+            const cardColors = isExpiredMembership
+              ? {
+                  border: "border-red-200",
+                  background: "bg-red-50",
+                  accent: "border-red-500",
+                  glow: "bg-red-500/10",
+                  avatar: "bg-red-100 ring-red-100",
+                  emphasisText: "text-red-700",
+                }
+              : hasAmountDue
+                ? {
+                    border: "border-yellow-200",
+                    background: "bg-yellow-50",
+                    accent: "border-yellow-500",
+                    glow: "bg-yellow-500/10",
+                    avatar: "bg-yellow-100 ring-yellow-100",
+                    emphasisText: "text-yellow-700",
+                  }
+                : {
+                    border: "border-gray-100",
+                    background: "bg-white",
+                    accent: "border-emerald-500",
+                    glow: "bg-emerald-500/10",
+                    avatar: "bg-emerald-50 ring-emerald-50",
+                    emphasisText: "text-emerald-700",
+                  };
+
+            return (
               <article
                 key={member.id}
-                className="relative isolate overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm"
+                className={`relative isolate overflow-hidden rounded-3xl border ${cardColors.border} ${cardColors.background} shadow-sm`}
               >
-                <div className="pointer-events-none absolute -right-10 -top-10 -z-10 h-32 w-32 rounded-full bg-emerald-500/10" />
-                <div className="border-l-4 border-emerald-500 p-4 sm:p-5">
+                <div
+                  className={`pointer-events-none absolute -right-10 -top-10 -z-10 h-32 w-32 rounded-full ${cardColors.glow}`}
+                />
+                <div className={`border-l-4 ${cardColors.accent} p-4 sm:p-5`}>
                   <div className="flex items-start gap-3 sm:gap-4">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 ring-4 ring-emerald-50 sm:h-20 sm:w-20 lg:h-24 lg:w-24">
+                    <div
+                      className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full ring-4 sm:h-20 sm:w-20 lg:h-24 lg:w-24 ${cardColors.avatar}`}
+                    >
                       {member.profile_image_url ? (
                         <img
                           src={member.profile_image_url}
@@ -194,7 +342,7 @@ export default function Members() {
                         <UserRound
                           size={36}
                           aria-hidden="true"
-                          className="text-emerald-700"
+                          className={cardColors.emphasisText}
                         />
                       )}
                     </div>
@@ -255,7 +403,9 @@ export default function Members() {
                         <CalendarDays size={15} aria-hidden="true" />
                         Join Date
                       </dt>
-                      <dd className="mt-1 break-words text-sm font-semibold text-emerald-700 sm:text-base">
+                      <dd
+                        className={`mt-1 break-words text-sm font-semibold sm:text-base ${cardColors.emphasisText}`}
+                      >
                         {formatDate(member.join_date) || "—"}
                       </dd>
                     </div>
@@ -264,16 +414,17 @@ export default function Members() {
                         Plan
                       </dt>
                       <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
-                        {getLatestMembership(member.id)?.planname || "No plan"}
+                        {latestMembership?.planname || "No plan"}
                       </dd>
                     </div>
                     <div className="min-w-0">
                       <dt className="text-xs font-semibold text-teal-800 sm:text-sm">
                         Plan expiry
                       </dt>
-                      <dd className="mt-1 break-words text-sm font-semibold text-emerald-700 sm:text-base">
-                        {formatDate(getLatestMembership(member.id)?.end_date) ||
-                          "—"}
+                      <dd
+                        className={`mt-1 break-words text-sm font-semibold sm:text-base ${cardColors.emphasisText}`}
+                      >
+                        {formatDate(latestMembership?.end_date) || "—"}
                       </dd>
                     </div>
                     <div className="min-w-0">
@@ -281,9 +432,7 @@ export default function Members() {
                         Payment status
                       </dt>
                       <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
-                        {getLatestMembershipPaymentSummary(member.id)
-                          ?.paymentStatus ||
-                          "—"}
+                        {paymentSummary?.paymentStatus || "—"}
                       </dd>
                     </div>
                     <div className="min-w-0">
@@ -291,8 +440,8 @@ export default function Members() {
                         Amount due
                       </dt>
                       <dd className="mt-1 break-words text-sm font-semibold text-red-700 sm:text-base">
-                        {getLatestMembershipPaymentSummary(member.id)
-                          ? `₹${getLatestMembershipPaymentSummary(member.id).dueAmount}`
+                        {paymentSummary
+                          ? `₹${paymentSummary.dueAmount}`
                           : "—"}
                       </dd>
                     </div>
@@ -301,8 +450,8 @@ export default function Members() {
                         Amount paid
                       </dt>
                       <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
-                        {getLatestMembership(member.id)
-                          ? `₹${getLatestMembership(member.id).amount_paid}`
+                        {latestMembership
+                          ? `₹${latestMembership.amount_paid}`
                           : "—"}
                       </dd>
                     </div>
@@ -333,7 +482,7 @@ export default function Members() {
                       View
                     </button>
                     <button
-                      aria-label={`${isCurrentMembership(getLatestMembership(member.id)) ? "Renew plan for" : "Assign plan to"} ${member.first_name} ${member.last_name}`}
+                      aria-label={`${isActiveMembership ? "Renew plan for" : "Assign plan to"} ${member.first_name} ${member.last_name}`}
                       onClick={() => {
                         setIsEditMembership(false);
                         setSelectedMembership(null);
@@ -343,7 +492,7 @@ export default function Members() {
                       className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-emerald-700 transition hover:bg-emerald-50 sm:px-1 sm:text-xs"
                     >
                       <IdCard size={18} aria-hidden="true" />
-                      {isCurrentMembership(getLatestMembership(member.id))
+                      {isActiveMembership
                         ? "Renew"
                         : "Assign"}
                     </button>
@@ -361,12 +510,21 @@ export default function Members() {
                   </div>
                 </div>
               </article>
-            ))
-          ) : (
-            <p className="col-span-full rounded-xl bg-white py-8 text-center font-medium text-gray-500">
-              No members found
+            );
+          })
+        ) : (
+          <div className="col-span-full rounded-xl bg-white py-8 text-center font-medium text-gray-500">
+            <p>
+              {normalizedSearch
+                ? `No ${
+                    memberFilter === "all" ? "members" : `${memberFilter} members`
+                  } match "${searchQuery.trim()}".`
+                : memberFilter === "all"
+                  ? "No members found"
+                  : `No ${memberFilter} members found`}
             </p>
-          )}
+          </div>
+        )}
       </div>
       <MemberModal
         openMemberModal={openMemberModal}
@@ -374,7 +532,6 @@ export default function Members() {
         isEdit={isEdit}
         selectedMember={selectedMember}
         getMembers={getMembers}
-        getMemberStats={getMemberStats}
         getMemberships={getMemberships}
       />
       <MembershipsModal
@@ -387,7 +544,6 @@ export default function Members() {
         isEdit={isEditMembership}
         getMemberships={getMemberships}
         selectedMembership={selectedMembership}
-        getMembershipStats={getMemberStats}
         initialMemberId={selectedMemberForMembership}
       />
       <CancelMembershipModal
@@ -395,7 +551,6 @@ export default function Members() {
         closeCancelModal={() => setOpenCancelMembershipModal(false)}
         getMemberships={getMemberships}
         selectedMembership={selectedMembership}
-        getMembershipStats={getMemberStats}
       />
       <ViewMemberModal
         openViewModal={openViewModal}
@@ -429,7 +584,6 @@ export default function Members() {
         closeModal={() => setOpenDeleteModal(false)}
         selectedMember={selectedMember}
         getMembers={getMembers}
-        getMemberStats={getMemberStats}
         getMemberships={getMemberships}
       />
       {openPlansModal && (

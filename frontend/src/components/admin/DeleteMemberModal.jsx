@@ -8,7 +8,6 @@ export default function DeleteMemberModal({
   closeModal,
   selectedMember,
   getMembers,
-  getMemberStats,
   getMemberships,
 }) {
   const api = useAxios();
@@ -42,7 +41,6 @@ export default function DeleteMemberModal({
 
       if (response.status === 200) {
         getMembers();
-        getMemberStats();
         getMemberships?.();
         closeModal();
         toast.success(

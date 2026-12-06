@@ -158,7 +158,7 @@ export default function MembershipsModal({
         );
         if (response.status === 200) {
           getMemberships();
-          getMembershipStats();
+          getMembershipStats?.();
           handleClose();
           toast.success(
             response?.data?.message || "Membership updated Successfully!",
@@ -171,7 +171,7 @@ export default function MembershipsModal({
         );
         if (response.status === 201) {
           getMemberships();
-          getMembershipStats();
+          getMembershipStats?.();
           handleClose();
           toast.success(
             response?.data?.message || "Membership added Successfully!",

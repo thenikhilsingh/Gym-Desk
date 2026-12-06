@@ -38,7 +38,6 @@ export default function MemberModal({
   isEdit,
   getMembers,
   selectedMember,
-  getMemberStats,
   getMemberships,
 }) {
   const api = useAxios();
@@ -265,7 +264,6 @@ export default function MemberModal({
         );
         if (response.status === 200) {
           getMembers();
-          getMemberStats();
           handleClose();
           toast.success(
             response?.data?.message || "Member updated Successfully!",
@@ -275,7 +273,6 @@ export default function MemberModal({
         const response = await api.post("/api/members/add", formData);
         if (response.status === 201) {
           getMembers();
-          getMemberStats();
           getMemberships?.();
           handleClose();
           toast.success(

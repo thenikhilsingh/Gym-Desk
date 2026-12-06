@@ -22,7 +22,7 @@ export default function CancelMembershipModal({
       );
       if (response.status === 200) {
         getMemberships();
-        getMembershipStats();
+        getMembershipStats?.();
         closeCancelModal();
         toast.success(
           response?.data?.message || "Membership cancelled Successfully!",
