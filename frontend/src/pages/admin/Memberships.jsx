@@ -13,13 +13,10 @@ import CancelMembershipModal from "../../components/admin/CancelMembershipModal"
 import useAxios from "../../hooks/useAxios";
 import { useEffect } from "react";
 import useFormateDate from "../../hooks/useFormatDate";
-import TableViewToggle from "../../components/admin/TableViewToggle";
-import useTableView from "../../hooks/useTableView";
 
 export default function Memberships() {
   const api = useAxios();
   const { formatDate } = useFormateDate();
-  const [view, setView] = useTableView("memberships-list-view");
   const [memberships, setMemberships] = useState([]);
 
   const [openMembershipModal, setOpenMembershipModal] = useState(false);
@@ -82,7 +79,6 @@ export default function Memberships() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <TableViewToggle view={view} onChange={setView} />
           <button
             onClick={() => {
               setIsEdit(false);
@@ -123,9 +119,8 @@ export default function Memberships() {
         />
       </div>
 
-      {/* Table */}
-      {view === "cards" ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {/* Membership Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {memberships.length ? (
             memberships.map((membership) => (
               <article
@@ -200,98 +195,7 @@ export default function Memberships() {
               No memberships found
             </p>
           )}
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl shadow overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b">
-              <tr className="text-left">
-                <th className="p-4">Member</th>
-                <th className="p-4">Plan</th>
-                <th className="p-4">Start Date</th>
-                <th className="p-4">End Date</th>
-                <th className="p-4">Amount</th>
-                <th className="p-4">Payment</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Notes</th>
-                <th className="p-4 text-center">Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {!memberships?.length ? (
-                <tr>
-                  <td
-                    colSpan={9}
-                    className="text-center py-8 text-gray-500 font-medium"
-                  >
-                    No memberships found
-                  </td>
-                </tr>
-              ) : (
-                memberships.map((membership) => (
-                  <tr key={membership.id} className="border-b hover:bg-gray-50">
-                    <td className="p-4 font-medium">{`${membership.memberfirstname} ${membership.memberlastname}`}</td>
-                    <td className="p-4">{membership.planname}</td>
-                    <td className="p-4">{formatDate(membership.start_date)}</td>
-                    <td className="p-4">{formatDate(membership.end_date)}</td>
-                    <td className="p-4 font-medium">
-                      ₹{membership.amount_paid}
-                    </td>
-                    <td className="p-4">
-                      <PaymentBadge status={membership.payment_status} />
-                    </td>
-                    <td className="p-4">
-                      <StatusBadge
-                        isCancelled={membership.is_cancelled}
-                        endDate={membership.end_date}
-                      />
-                    </td>
-                    <td className="p-4">
-                      <span
-                        title={membership.notes}
-                        className="block max-w-45 truncate text-gray-600"
-                      >
-                        {membership.notes}
-                      </span>
-                    </td>
-                    <td className="p-4">
-                      <div className="flex justify-center gap-3">
-                        <button
-                          aria-label={`Edit membership for ${membership.memberfirstname} ${membership.memberlastname}`}
-                          onClick={() => {
-                            setIsEdit(true);
-                            setSelectedMembership(membership.id);
-                            setOpenMembershipModal(true);
-                          }}
-                          className="text-blue-600 hover:text-blue-800 transition"
-                        >
-                          <Pencil size={18} />
-                        </button>
-
-                        {!membership.is_cancelled && (
-                          <button
-                            aria-label={`Cancel membership for ${membership.memberfirstname} ${membership.memberlastname}`}
-                            onClick={() => {
-                              setSelectedMembership(membership.id);
-                              setOpenCancelModal(true);
-                            }}
-                            className="text-red-600 hover:text-red-800 transition"
-                          >
-                            <Ban size={18} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        </div>
-      )}
+      </div>
       <MembershipsModal
         openMembershipModal={openMembershipModal}
         closeModal={closeModal}

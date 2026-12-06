@@ -10,12 +10,9 @@ import {
 import PlanModal from "../../components/admin/PlanModal";
 import DeletePlanModal from "../../components/admin/DeletePlanModal";
 import useAxios from "../../hooks/useAxios";
-import TableViewToggle from "../../components/admin/TableViewToggle";
-import useTableView from "../../hooks/useTableView";
 
-export default function Plans() {
+export default function Plans({ embedded = false }) {
   const api = useAxios();
-  const [view, setView] = useTableView("plans-list-view");
   const [openPlanModal, setOpenPlanModal] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
@@ -78,7 +75,7 @@ export default function Plans() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-6">
+    <div className={`${embedded ? "" : "min-h-screen"} bg-gray-100 p-4 sm:p-6`}>
       {/* Header */}
       <div className="mb-6 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -87,7 +84,6 @@ export default function Plans() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <TableViewToggle view={view} onChange={setView} />
           <button
             onClick={() => {
               setIsEdit(false);
@@ -124,9 +120,8 @@ export default function Plans() {
         </div>
       </div>
 
-      {/* Plans Table */}
-      {view === "cards" ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {/* Plan Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {plans.length ? (
             plans.map((plan) => (
               <article
@@ -194,86 +189,7 @@ export default function Plans() {
               No plan found
             </p>
           )}
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl shadow overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b">
-                <tr className="text-left">
-                  <th className="p-4">Plan Name</th>
-                  <th className="p-4">Duration</th>
-                  <th className="p-4">Price</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4 text-center">Action</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {!plans.length ? (
-                  <tr className="border-b hover:bg-gray-50">
-                    <td colSpan={5} className="text-center py-8 font-medium ">
-                      No plan found
-                    </td>
-                  </tr>
-                ) : (
-                  plans.map((plan) => {
-                    return (
-                      <tr key={plan.id} className="border-b hover:bg-gray-50">
-                        <td className="p-4 font-medium">{plan.plan_name}</td>
-                        <td className="p-4">{plan.duration} Months</td>
-                        <td className="p-4">₹{plan.price}</td>
-                        <td className="p-4">
-                          <label className="relative inline-flex items-center cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={plan.is_active}
-                              className="sr-only peer"
-                              onChange={() =>
-                                updateIsActiveToggle(plan.id, plan.is_active)
-                              }
-                            />
-
-                            <div className="w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-green-500 transition-all"></div>
-
-                            <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-all peer-checked:translate-x-5"></div>
-                          </label>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex justify-center gap-3">
-                            <button
-                              aria-label={`Edit ${plan.plan_name}`}
-                              onClick={() => {
-                                setIsEdit(true);
-                                setSelectedPlan(plan.id);
-                                setOpenPlanModal(true);
-                              }}
-                              className="text-blue-600 hover:text-blue-800"
-                            >
-                              <Pencil size={18} />
-                            </button>
-
-                            <button
-                              aria-label={`Delete ${plan.plan_name}`}
-                              onClick={() => {
-                                setSelectedPlan(plan.id);
-                                setOpenDeleteModal(true);
-                              }}
-                              className="text-red-600 hover:text-red-800"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      </div>
       <PlanModal
         openPlanModal={openPlanModal}
         closeModal={closeModal}

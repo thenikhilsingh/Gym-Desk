@@ -1,10 +1,10 @@
-import React from "react";
 import { X } from "lucide-react";
 import useAxios from "../../hooks/useAxios";
 import { useState } from "react";
 import { useEffect } from "react";
 import { toast } from "react-toastify";
 import useFormateDate from "../../hooks/useFormatDate";
+import { getMembershipPaymentSummary } from "../../utils/membershipPayments";
 
 export default function MembershipsModal({
   openMembershipModal,
@@ -13,6 +13,7 @@ export default function MembershipsModal({
   getMemberships,
   selectedMembership,
   getMembershipStats,
+  initialMemberId,
 }) {
   const api = useAxios();
   const { formatDate } = useFormateDate();
@@ -24,18 +25,20 @@ export default function MembershipsModal({
     planId: "",
     startDate: "",
     amountPaid: "",
-    paymentStatus: "",
+    totalAmount: "",
+    paidInFull: true,
     notes: "",
   });
 
   const handleClose = () => {
     closeModal();
     setPayload({
-      memberId: "",
+      memberId: initialMemberId || "",
       planId: "",
       startDate: "",
       amountPaid: "",
-      paymentStatus: "",
+      totalAmount: "",
+      paidInFull: true,
       notes: "",
     });
   };
@@ -46,6 +49,12 @@ export default function MembershipsModal({
       setMembers(response.data.allMembers);
       const result = await api.get("/api/plans");
       setPlans(result.data.plans);
+      if (initialMemberId) {
+        setPayload((current) => ({
+          ...current,
+          memberId: initialMemberId,
+        }));
+      }
     } catch (error) {
       console.log(error);
     }
@@ -55,7 +64,7 @@ export default function MembershipsModal({
     if (openMembershipModal) {
       getMembersAndPlans();
     }
-  }, [openMembershipModal]);
+  }, [openMembershipModal, initialMemberId]);
 
   const getMembershipDetails = async () => {
     try {
@@ -67,7 +76,10 @@ export default function MembershipsModal({
           planId: membershipDetails.plan_id,
           startDate: formatDate(membershipDetails.start_date, "input"),
           amountPaid: membershipDetails.amount_paid,
-          paymentStatus: membershipDetails.payment_status,
+          totalAmount: membershipDetails.total_amount,
+          paidInFull:
+            Number(membershipDetails.amount_paid) >=
+            Number(membershipDetails.total_amount),
           notes: membershipDetails.notes,
         });
       }
@@ -84,10 +96,44 @@ export default function MembershipsModal({
 
   const handleChange = (e) => {
     const { name, value, type } = e.target;
+    if (name === "planId") {
+      const selectedPlan = plans.find((plan) => String(plan.id) === value);
+      setPayload((current) => ({
+        ...current,
+        planId: value ? Number(value) : "",
+        totalAmount: selectedPlan ? Number(selectedPlan.price) : "",
+        amountPaid: selectedPlan ? Number(selectedPlan.price) : "",
+        paidInFull: true,
+      }));
+      return;
+    }
+
+    if (name === "paidInFull") {
+      setPayload((current) => ({
+        ...current,
+        paidInFull: e.target.checked,
+        amountPaid: e.target.checked ? Number(current.totalAmount || 0) : 0,
+      }));
+      return;
+    }
+
+    if (name === "amountPaid") {
+      const amountPaid = value === "" ? "" : Number(value);
+      const paidInFull =
+        amountPaid !== "" &&
+        amountPaid >= Number(payload.totalAmount || 0);
+      setPayload((current) => ({
+        ...current,
+        amountPaid: paidInFull ? Number(current.totalAmount) : amountPaid,
+        paidInFull,
+      }));
+      return;
+    }
+
     setPayload({
       ...payload,
       [name]:
-        type === "number" || name === "memberId" || name === "planId"
+        type === "number" || name === "memberId"
           ? Number(value)
           : value,
     });
@@ -96,11 +142,19 @@ export default function MembershipsModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    const membershipPayload = {
+      memberId: payload.memberId,
+      planId: payload.planId,
+      startDate: payload.startDate,
+      amountPaid: payload.amountPaid,
+      paymentStatus: paymentSummary.paymentStatus,
+      notes: payload.notes,
+    };
     try {
       if (isEdit) {
         const response = await api.patch(
           `/api/memberships/edit/${selectedMembership}`,
-          payload,
+          membershipPayload,
         );
         if (response.status === 200) {
           getMemberships();
@@ -111,7 +165,10 @@ export default function MembershipsModal({
           );
         }
       } else {
-        const response = await api.post("/api/memberships/add", payload);
+        const response = await api.post(
+          "/api/memberships/add",
+          membershipPayload,
+        );
         if (response.status === 201) {
           getMemberships();
           getMembershipStats();
@@ -128,6 +185,18 @@ export default function MembershipsModal({
       setLoading(false);
     }
   };
+
+  const selectedMember = members.find(
+    (member) => member.id === Number(initialMemberId),
+  );
+  const selectedPlan = plans.find(
+    (plan) => Number(plan.id) === Number(payload.planId),
+  );
+  const totalAmount = Number(payload.totalAmount || selectedPlan?.price || 0);
+  const paymentSummary = getMembershipPaymentSummary(
+    totalAmount,
+    payload.amountPaid,
+  );
 
   if (!openMembershipModal) return null;
 
@@ -164,22 +233,27 @@ export default function MembershipsModal({
                 Member <span className="text-red-500">*</span>
               </label>
 
-              <select
-                name="memberId"
-                value={payload.memberId}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-black"
-              >
-                <option value="">Select Member</option>
-                {members.map((member) => {
-                  return (
-                    <option
-                      key={member.id}
-                      value={member.id}
-                    >{`${member.first_name} ${member.last_name}`}</option>
-                  );
-                })}
-              </select>
+              {initialMemberId ? (
+                <div className="rounded-lg border border-gray-300 bg-gray-50 px-4 py-3">
+                  {selectedMember
+                    ? `${selectedMember.first_name} ${selectedMember.last_name}`
+                    : "Selected member"}
+                </div>
+              ) : (
+                <select
+                  name="memberId"
+                  value={payload.memberId}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-black"
+                >
+                  <option value="">Select Member</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {`${member.first_name} ${member.last_name}`}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {/* Plan */}
@@ -194,7 +268,7 @@ export default function MembershipsModal({
                 onChange={handleChange}
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-black"
               >
-                <option>Select Plan</option>
+                <option value="">Select Plan</option>
                 {plans.map((plan) => {
                   return (
                     <option key={plan.id} value={plan.id}>
@@ -220,40 +294,60 @@ export default function MembershipsModal({
               />
             </div>
 
-            {/* Amount */}
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Amount Paid <span className="text-red-500">*</span>
-              </label>
-
-              <input
-                type="number"
-                placeholder="Enter amount"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-black"
-                name="amountPaid"
-                value={payload.amountPaid}
-                onChange={handleChange}
-              />
-            </div>
-
-            {/* Payment Status */}
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Payment Status
-              </label>
-
-              <select
-                name="paymentStatus"
-                value={payload.paymentStatus}
-                onChange={handleChange}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-black"
-              >
-                <option value="">Select payment status</option>
-                <option value="Paid">Paid</option>
-                <option value="Pending">Pending</option>
-                <option value="Partial">Partial</option>
-              </select>
-            </div>
+            {/* Payment */}
+            {payload.planId && (
+              <div className="md:col-span-2 rounded-lg border border-gray-300 p-4">
+                <label className="block text-sm font-medium mb-2">
+                  Payment
+                </label>
+                <label className="flex items-center gap-3 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    name="paidInFull"
+                    checked={payload.paidInFull}
+                    onChange={handleChange}
+                    className="h-4 w-4 accent-emerald-600"
+                  />
+                  Customer paid in full (₹{totalAmount})
+                </label>
+                {!payload.paidInFull && (
+                  <div className="mt-4">
+                    <label className="mb-2 block text-sm font-medium">
+                      Amount paid so far (₹)
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Enter amount paid"
+                      min="0"
+                      max={totalAmount}
+                      step="0.01"
+                      className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-black"
+                      name="amountPaid"
+                      value={payload.amountPaid}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                )}
+                <div className="mt-4 grid grid-cols-1 gap-2 border-t pt-3 text-sm sm:grid-cols-3">
+                  <p>
+                    Plan total: <strong>₹{totalAmount}</strong>
+                  </p>
+                  <p>
+                    Paid: <strong>₹{Number(payload.amountPaid) || 0}</strong>
+                  </p>
+                  <p>
+                    Due:{" "}
+                    <strong className="text-red-700">
+                      ₹{paymentSummary.dueAmount}
+                    </strong>
+                  </p>
+                  <p className="font-medium sm:col-span-3">
+                    Payment status: {paymentSummary.paymentStatus}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Notes */}
             <div className="md:col-span-2">

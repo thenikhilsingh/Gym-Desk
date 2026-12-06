@@ -6,8 +6,11 @@ const {
   deleteMemberById,
   hasMembershipHistory,
   getMembersModuleStatsValues,
+  getPlanById,
+  createMemberWithMembership,
 } = require("../db/queries");
 const { uploadOnCloudinary, cloudinary } = require("../utils/cloudinary");
+const { getMembershipPaymentStatus } = require("../utils/membershipPayments");
 
 const emptyToNull = (value) =>
   typeof value === "string" &&
@@ -28,6 +31,8 @@ const getAllMembers = async (req, res) => {
 };
 
 const addMember = async (req, res) => {
+  let uploadedImagePublicId;
+
   try {
     if (!req.user.is_admin) {
       return res.status(403).json({
@@ -46,7 +51,40 @@ const addMember = async (req, res) => {
       joinDate,
       height,
       weight,
+      planId,
+      startDate,
+      amountPaid,
+      notes,
     } = req.body;
+
+    let selectedPlan = null;
+    if (planId) {
+      selectedPlan = await getPlanById(planId);
+      if (!selectedPlan || !selectedPlan.is_active) {
+        return res.status(400).json({
+          message: "Select an active membership plan.",
+        });
+      }
+
+      const start = new Date(`${startDate}T00:00:00`);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const paidAmount = Number(amountPaid);
+      const totalAmount = Number(selectedPlan.price);
+      if (
+        !startDate ||
+        Number.isNaN(start.getTime()) ||
+        start < today ||
+        !Number.isFinite(paidAmount) ||
+        paidAmount < 0 ||
+        !Number.isFinite(totalAmount) ||
+        paidAmount > totalAmount
+      ) {
+        return res.status(400).json({
+          message: "Enter valid membership dates and payment details.",
+        });
+      }
+    }
 
     const localPath = req.file?.path;
     if (!localPath) {
@@ -64,6 +102,44 @@ const addMember = async (req, res) => {
 
     const profileImageURL = uploadedFile.secure_url;
     const profileImagePublicId = uploadedFile.public_id;
+    uploadedImagePublicId = profileImagePublicId;
+
+    const memberData = {
+      firstName,
+      lastName,
+      phone,
+      gender,
+      dob: emptyToNull(dob),
+      address,
+      emergencyContactName,
+      emergencyContactPhone,
+      joinDate: emptyToNull(joinDate),
+      height: emptyToNull(height),
+      weight: emptyToNull(weight),
+      profileImageURL,
+      profileImagePublicId,
+    };
+
+    if (selectedPlan) {
+      const totalAmount = Number(selectedPlan.price);
+      const paidAmount = Number(amountPaid);
+      const result = await createMemberWithMembership(memberData, {
+        planId: selectedPlan.id,
+        duration: selectedPlan.duration,
+        startDate,
+        totalAmount,
+        amountPaid: paidAmount,
+        paymentStatus: getMembershipPaymentStatus(totalAmount, paidAmount),
+        notes: emptyToNull(notes),
+      });
+
+      uploadedImagePublicId = null;
+      return res.status(201).json({
+        message: "member and membership added successfully",
+        member: result.member,
+        membership: result.membership,
+      });
+    }
 
     const member = await createMember(
       firstName,
@@ -81,11 +157,22 @@ const addMember = async (req, res) => {
       profileImagePublicId,
     );
 
+    uploadedImagePublicId = null;
     return res
       .status(201)
       .json({ message: "member added successfully", member });
   } catch (error) {
     console.log(error);
+    if (uploadedImagePublicId) {
+      try {
+        await cloudinary.uploader.destroy(uploadedImagePublicId);
+      } catch (cleanupError) {
+        console.error(
+          "Could not delete the uploaded image after member creation failed.",
+          cleanupError,
+        );
+      }
+    }
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };

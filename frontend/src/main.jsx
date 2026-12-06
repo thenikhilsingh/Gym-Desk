@@ -15,9 +15,7 @@ import Admin from "./pages/admin/Admin.jsx";
 import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import Plans from "./pages/admin/Plans.jsx";
 import Members from "./pages/admin/Members.jsx";
-import Memberships from "./pages/admin/Memberships.jsx";
 import BackendStartupGate from "./components/BackendStartupGate.jsx";
 
 const router = createBrowserRouter(
@@ -29,9 +27,7 @@ const router = createBrowserRouter(
       {/* Admin Routes */}
       <Route path="/admin" element={<Admin />}>
         <Route index element={<AdminDashboard />}></Route>
-        <Route path="plans" element={<Plans />}></Route>
         <Route path="members" element={<Members />}></Route>
-        <Route path="memberships" element={<Memberships />}></Route>
       </Route>
       {/* Error Route */}
       <Route path="*" element={<Error />}></Route>

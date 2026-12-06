@@ -138,6 +138,80 @@ const createMember = async (
   return member.rows[0];
 };
 
+const createMemberWithMembership = async (
+  memberData,
+  membershipData,
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    const memberResult = await client.query(
+      `
+      INSERT INTO members (
+        first_name, last_name, phone, gender, date_of_birth, address,
+        emergency_contact_name, emergency_contact_phone, join_date,
+        height, weight, profile_image_url, profile_image_public_id
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8,
+        COALESCE($9, CURRENT_DATE), $10, $11, $12, $13
+      )
+      RETURNING *
+      `,
+      [
+        memberData.firstName,
+        memberData.lastName,
+        memberData.phone,
+        memberData.gender,
+        memberData.dob,
+        memberData.address,
+        memberData.emergencyContactName,
+        memberData.emergencyContactPhone,
+        memberData.joinDate,
+        memberData.height,
+        memberData.weight,
+        memberData.profileImageURL,
+        memberData.profileImagePublicId,
+      ],
+    );
+    const member = memberResult.rows[0];
+
+    const membershipResult = await client.query(
+      `
+      INSERT INTO member_memberships (
+        member_id, plan_id, start_date, end_date, total_amount,
+        amount_paid, payment_status, notes
+      )
+      VALUES (
+        $1, $2, $3,
+        ($3::date + make_interval(months => $4))::date,
+        $5, $6, $7, $8
+      )
+      RETURNING *
+      `,
+      [
+        member.id,
+        membershipData.planId,
+        membershipData.startDate,
+        membershipData.duration,
+        membershipData.totalAmount,
+        membershipData.amountPaid,
+        membershipData.paymentStatus,
+        membershipData.notes,
+      ],
+    );
+
+    await client.query("COMMIT");
+    return { member, membership: membershipResult.rows[0] };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 const updateMemberById = async (
   memberId,
   firstName,
@@ -232,17 +306,30 @@ const Addmembership = async (
   planId,
   startDate,
   endDate,
+  totalAmount,
   amountPaid,
   paymentStatus,
   notes,
 ) => {
   const membership = await pool.query(
     `
-    INSERT INTO member_memberships (member_id, plan_id, start_date, end_date, amount_paid, payment_status,notes)
-    VALUES ($1, $2, $3,$4, $5,$6, $7)
+    INSERT INTO member_memberships (
+      member_id, plan_id, start_date, end_date, total_amount,
+      amount_paid, payment_status, notes
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     RETURNING *
     `,
-    [memberId, planId, startDate, endDate, amountPaid, paymentStatus, notes],
+    [
+      memberId,
+      planId,
+      startDate,
+      endDate,
+      totalAmount,
+      amountPaid,
+      paymentStatus,
+      notes,
+    ],
   );
   return membership.rows[0];
 };
@@ -283,6 +370,7 @@ const updateMembershipById = async (
   planId,
   startDate,
   endDate,
+  totalAmount,
   amountPaid,
   paymentStatus,
   notes,
@@ -294,9 +382,10 @@ const updateMembershipById = async (
     plan_id=COALESCE($3, plan_id),
     start_date=COALESCE($4, start_date),
     end_date=COALESCE($5, end_date),
-    amount_paid=COALESCE($6, amount_paid),
-    payment_status=COALESCE($7, payment_status),
-    notes=COALESCE($8, notes),
+    total_amount=COALESCE($6, total_amount),
+    amount_paid=COALESCE($7, amount_paid),
+    payment_status=COALESCE($8, payment_status),
+    notes=COALESCE($9, notes),
     updated_at=CURRENT_TIMESTAMP
     WHERE id=$1 RETURNING *
     `,
@@ -306,6 +395,7 @@ const updateMembershipById = async (
       planId,
       startDate,
       endDate,
+      totalAmount,
       amountPaid,
       paymentStatus,
       notes,
@@ -408,6 +498,7 @@ module.exports = {
   deletePlanById,
   getMembers,
   createMember,
+  createMemberWithMembership,
   updateMemberById,
   getMemberById,
   deleteMemberById,

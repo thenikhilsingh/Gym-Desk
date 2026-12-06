@@ -3,6 +3,34 @@ import { Camera, X } from "lucide-react";
 import useAxios from "../../hooks/useAxios";
 import { toast } from "react-toastify";
 import useFormatDate from "../../hooks/useFormatDate";
+import { getMembershipPaymentSummary } from "../../utils/membershipPayments";
+
+const getLocalDateString = () => {
+  const date = new Date();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+const createInitialPayload = () => ({
+  firstName: "",
+  lastName: "",
+  phone: "",
+  gender: "",
+  dob: "",
+  address: "",
+  emergencyContactName: "",
+  emergencyContactPhone: "",
+  joinDate: "",
+  height: "",
+  weight: "",
+  profileImage: null,
+  planId: "",
+  membershipStartDate: getLocalDateString(),
+  amountPaid: 0,
+  paidInFull: true,
+  membershipNotes: "",
+});
 
 export default function MemberModal({
   openMemberModal,
@@ -11,28 +39,17 @@ export default function MemberModal({
   getMembers,
   selectedMember,
   getMemberStats,
+  getMemberships,
 }) {
   const api = useAxios();
   const { formatDate } = useFormatDate();
   const videoRef = useRef(null);
   const cameraInputRef = useRef(null);
-  const [payload, setPayload] = useState({
-    firstName: "",
-    lastName: "",
-    phone: "",
-    gender: "",
-    dob: "",
-    address: "",
-    emergencyContactName: "",
-    emergencyContactPhone: "",
-    joinDate: "",
-    height: "",
-    weight: "",
-    profileImage: null,
-  });
+  const [payload, setPayload] = useState(createInitialPayload);
   const [memberDetails, setMemberDetails] = useState({});
   const [loading, setLoading] = useState(false);
   const [cameraStream, setCameraStream] = useState(null);
+  const [availablePlans, setAvailablePlans] = useState([]);
 
   useEffect(() => {
     if (videoRef.current && cameraStream) {
@@ -107,21 +124,26 @@ export default function MemberModal({
   const handleClose = () => {
     stopCamera();
     closeModal();
-    setPayload({
-      firstName: "",
-      lastName: "",
-      phone: "",
-      gender: "",
-      dob: "",
-      address: "",
-      emergencyContactName: "",
-      emergencyContactPhone: "",
-      joinDate: "",
-      height: "",
-      weight: "",
-      profileImage: null,
-    });
+    setPayload(createInitialPayload());
   };
+
+  useEffect(() => {
+    if (!openMemberModal || isEdit) return;
+
+    const getAvailablePlans = async () => {
+      try {
+        const response = await api.get("/api/plans");
+        setAvailablePlans(
+          response.data.plans.filter((plan) => plan.is_active),
+        );
+      } catch (error) {
+        console.error("Unable to load plans for member creation.", error);
+        toast.error("Unable to load membership plans.");
+      }
+    };
+
+    getAvailablePlans();
+  }, [isEdit, openMemberModal]);
   const getMemberDetails = async () => {
     try {
       const response = await api.get(`/api/members/${selectedMember}`);
@@ -153,17 +175,60 @@ export default function MemberModal({
   }, [isEdit, openMemberModal, selectedMember]);
 
   const handleChange = (e) => {
-    setPayload({
-      ...payload,
-      [e.target.name]:
-        e.target.type === "number"
-          ? e.target.value === ""
+    const { name, value, type, files } = e.target;
+    if (name === "planId") {
+      const selectedPlan = availablePlans.find(
+        (plan) => String(plan.id) === value,
+      );
+      setPayload((current) => ({
+        ...current,
+        planId: value,
+        amountPaid: selectedPlan ? Number(selectedPlan.price) : 0,
+        paidInFull: true,
+      }));
+      return;
+    }
+
+    if (name === "paidInFull") {
+      const selectedPlan = availablePlans.find(
+        (plan) => String(plan.id) === payload.planId,
+      );
+      setPayload((current) => ({
+        ...current,
+        paidInFull: e.target.checked,
+        amountPaid: e.target.checked ? Number(selectedPlan?.price || 0) : 0,
+      }));
+      return;
+    }
+
+    if (name === "amountPaid") {
+      const selectedPlan = availablePlans.find(
+        (plan) => String(plan.id) === payload.planId,
+      );
+      const amountPaid = value === "" ? "" : Number(value);
+      const paidInFull =
+        selectedPlan && amountPaid !== ""
+          ? amountPaid >= Number(selectedPlan.price)
+          : false;
+      setPayload((current) => ({
+        ...current,
+        amountPaid: paidInFull ? Number(selectedPlan.price) : amountPaid,
+        paidInFull,
+      }));
+      return;
+    }
+
+    setPayload((current) => ({
+      ...current,
+      [name]:
+        type === "number"
+          ? value === ""
             ? ""
-            : Number(e.target.value)
-          : e.target.type === "file"
-            ? e.target.files[0]
-            : e.target.value,
-    });
+            : Number(value)
+          : type === "file"
+            ? files[0]
+            : value,
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -184,6 +249,12 @@ export default function MemberModal({
       appendField("joinDate", payload.joinDate);
       appendField("height", payload.height);
       appendField("weight", payload.weight);
+      if (!isEdit && payload.planId) {
+        appendField("planId", payload.planId);
+        appendField("startDate", payload.membershipStartDate);
+        appendField("amountPaid", payload.amountPaid);
+        appendField("notes", payload.membershipNotes);
+      }
       if (payload.profileImage) {
         formData.append("profileImage", payload.profileImage);
       }
@@ -205,9 +276,13 @@ export default function MemberModal({
         if (response.status === 201) {
           getMembers();
           getMemberStats();
+          getMemberships?.();
           handleClose();
           toast.success(
-            response?.data?.message || "Member added Successfully!",
+            response?.data?.message ||
+              (payload.planId
+                ? "Member and membership added successfully."
+                : "Member added Successfully!"),
           );
         }
       }
@@ -218,6 +293,15 @@ export default function MemberModal({
       setLoading(false);
     }
   };
+
+  const selectedPlan = availablePlans.find(
+    (plan) => String(plan.id) === payload.planId,
+  );
+  const membershipPrice = Number(selectedPlan?.price || 0);
+  const paymentSummary = getMembershipPaymentSummary(
+    membershipPrice,
+    payload.amountPaid,
+  );
 
   if (!openMemberModal) return null;
 
@@ -397,6 +481,123 @@ export default function MemberModal({
               onChange={handleChange}
             />
           </div>
+
+          {!isEdit && (
+            <section className="md:col-span-2 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
+              <h3 className="font-semibold text-gray-900">
+                Membership plan <span className="font-normal text-gray-500">(optional)</span>
+              </h3>
+              <p className="mt-1 text-sm text-gray-600">
+                Assign a plan now, or add one later from the member list.
+              </p>
+              <div className="mt-4">
+                <label className="mb-2 block text-sm font-medium">
+                  Plan
+                </label>
+                <select
+                  name="planId"
+                  value={payload.planId}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border bg-white px-4 py-3"
+                >
+                  <option value="">Add member without a plan</option>
+                  {availablePlans.map((plan) => (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.plan_name} · {plan.duration} months · ₹{plan.price}
+                    </option>
+                  ))}
+                </select>
+                {!availablePlans.length && (
+                  <p className="mt-2 text-sm text-gray-500">
+                    No active plans yet. Close this form and create one from
+                    Manage Plans.
+                  </p>
+                )}
+              </div>
+
+              {payload.planId && (
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium">
+                      Membership start date
+                    </label>
+                    <input
+                      type="date"
+                      name="membershipStartDate"
+                      min={getLocalDateString()}
+                      value={payload.membershipStartDate}
+                      onChange={handleChange}
+                      required
+                      className="w-full rounded-lg border bg-white px-4 py-3"
+                    />
+                  </div>
+                  <div className="rounded-lg border bg-white p-4 sm:col-span-2">
+                    <label className="flex items-center gap-3 text-sm font-medium">
+                      <input
+                        type="checkbox"
+                        name="paidInFull"
+                        checked={payload.paidInFull}
+                        onChange={handleChange}
+                        className="h-4 w-4 accent-emerald-600"
+                      />
+                      Customer paid in full (₹{membershipPrice})
+                    </label>
+                    {!payload.paidInFull && (
+                      <div className="mt-4">
+                        <label className="mb-2 block text-sm font-medium">
+                          Amount paid so far (₹)
+                        </label>
+                        <input
+                          type="number"
+                          name="amountPaid"
+                          min="0"
+                          max={membershipPrice}
+                          step="0.01"
+                          value={payload.amountPaid}
+                          onChange={handleChange}
+                          required
+                          className="w-full rounded-lg border bg-white px-4 py-3"
+                        />
+                      </div>
+                    )}
+                    <div className="mt-4 grid grid-cols-1 gap-3 border-t pt-4 text-sm sm:grid-cols-3">
+                      <p>
+                        Plan total:{" "}
+                        <span className="font-semibold">₹{membershipPrice}</span>
+                      </p>
+                      <p>
+                        Paid:{" "}
+                        <span className="font-semibold">
+                          ₹{Number(payload.amountPaid) || 0}
+                        </span>
+                      </p>
+                      <p>
+                        Due:{" "}
+                        <span className="font-semibold text-red-700">
+                          ₹{paymentSummary.dueAmount}
+                        </span>
+                      </p>
+                      <p className="font-medium sm:col-span-3">
+                        Payment status: {paymentSummary.paymentStatus}
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium">
+                      Membership notes
+                    </label>
+                    <input
+                      type="text"
+                      name="membershipNotes"
+                      value={payload.membershipNotes}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border bg-white px-4 py-3"
+                    />
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
 
           {/* img preview */}
           {isEdit && memberDetails.profile_image_url && (

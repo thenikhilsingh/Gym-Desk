@@ -3,13 +3,13 @@ const {
   getPlanById,
   Addmembership,
   getActiveMembershipByMemberId,
-  getMemberOfTheMembershipById,
   getStartDateOfTheMembershipById,
   getMembershipById,
   updateMembershipById,
   cancelMembershipById,
   getMembershipsModuleStatsValue,
 } = require("../db/queries");
+const { getMembershipPaymentStatus } = require("../utils/membershipPayments");
 
 const getMemberships = async (req, res) => {
   try {
@@ -31,8 +31,7 @@ const insertMembership = async (req, res) => {
       });
     }
 
-    const { memberId, planId, startDate, amountPaid, paymentStatus, notes } =
-      req.body;
+    const { memberId, planId, startDate, amountPaid, notes } = req.body;
 
     const existingMembership = await getActiveMembershipByMemberId(memberId);
     if (existingMembership) {
@@ -53,6 +52,18 @@ const insertMembership = async (req, res) => {
     if (!plan) {
       return res.status(400).json({ message: "Select a valid plan" });
     }
+    const paidAmount = Number(amountPaid);
+    const totalAmount = Number(plan.price);
+    if (
+      !Number.isFinite(paidAmount) ||
+      paidAmount < 0 ||
+      !Number.isFinite(totalAmount) ||
+      paidAmount > totalAmount
+    ) {
+      return res.status(400).json({
+        message: "Amount paid must be between zero and the plan price.",
+      });
+    }
     const planDuration = plan.duration;
     const endDate = new Date(startDate);
     endDate.setMonth(endDate.getMonth() + planDuration);
@@ -62,8 +73,9 @@ const insertMembership = async (req, res) => {
       planId,
       startDate,
       endDate,
-      amountPaid,
-      paymentStatus,
+      totalAmount,
+      paidAmount,
+      getMembershipPaymentStatus(totalAmount, paidAmount),
       notes,
     );
     return res
@@ -82,12 +94,14 @@ const editMembership = async (req, res) => {
         message: "Only admins are allowed.",
       });
     }
-    const { memberId, planId, startDate, amountPaid, paymentStatus, notes } =
-      req.body;
+    const { memberId, planId, startDate, amountPaid, notes } = req.body;
     const { membershipId } = req.params;
 
-    const member = await getMemberOfTheMembershipById(membershipId);
-    if (member.member_id !== Number(memberId)) {
+    const existingMembership = await getMembershipById(membershipId);
+    if (!existingMembership) {
+      return res.status(404).json({ message: "Membership not found." });
+    }
+    if (existingMembership.member_id !== Number(memberId)) {
       return res.status(400).json({
         message: "member can't be edited",
       });
@@ -107,6 +121,21 @@ const editMembership = async (req, res) => {
     if (!plan) {
       return res.status(400).json({ message: "Select a valid plan" });
     }
+    const paidAmount = Number(amountPaid);
+    const totalAmount =
+      Number(existingMembership.plan_id) === Number(planId)
+        ? Number(existingMembership.total_amount)
+        : Number(plan.price);
+    if (
+      !Number.isFinite(paidAmount) ||
+      paidAmount < 0 ||
+      !Number.isFinite(totalAmount) ||
+      paidAmount > totalAmount
+    ) {
+      return res.status(400).json({
+        message: "Amount paid must be between zero and the plan price.",
+      });
+    }
     const planDuration = plan.duration;
     const endDate = new Date(startDate);
     endDate.setMonth(endDate.getMonth() + planDuration);
@@ -117,8 +146,9 @@ const editMembership = async (req, res) => {
       planId,
       startDate,
       endDate,
-      amountPaid,
-      paymentStatus,
+      totalAmount,
+      paidAmount,
+      getMembershipPaymentStatus(totalAmount, paidAmount),
       notes,
     );
     return res

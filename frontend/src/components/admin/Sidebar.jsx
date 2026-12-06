@@ -1,11 +1,9 @@
-import React, { useContext } from "react";
+import { useContext } from "react";
 import { NavLink } from "react-router-dom";
 import {
   Dumbbell,
   LayoutDashboard,
   Users,
-  CreditCard,
-  IdCard,
   // CalendarCheck2,
   // UserCog,
   // BarChart3,
@@ -22,19 +20,9 @@ const menuItems = [
     path: "/admin",
   },
   {
-    title: "Plans",
-    icon: <CreditCard size={20} />,
-    path: "/admin/plans",
-  },
-  {
     title: "Members",
     icon: <Users size={20} />,
     path: "/admin/members",
-  },
-  {
-    title: "Memberships",
-    icon: <IdCard size={20} />,
-    path: "/admin/memberships",
   },
 ];
 
