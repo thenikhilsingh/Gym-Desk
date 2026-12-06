@@ -182,8 +182,8 @@ export default function Members() {
               >
                 <div className="pointer-events-none absolute -right-10 -top-10 -z-10 h-32 w-32 rounded-full bg-emerald-500/10" />
                 <div className="border-l-4 border-emerald-500 p-4 sm:p-5">
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 ring-4 ring-emerald-50 sm:h-24 sm:w-24">
+                  <div className="flex items-start gap-3 sm:gap-4">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-50 ring-4 ring-emerald-50 sm:h-20 sm:w-20 lg:h-24 lg:w-24">
                       {member.profile_image_url ? (
                         <img
                           src={member.profile_image_url}
@@ -205,7 +205,7 @@ export default function Members() {
                           <p className="text-sm font-semibold text-teal-800">
                             Name
                           </p>
-                          <h2 className="break-words text-xl font-semibold text-gray-900">
+                          <h2 className="break-words text-lg font-semibold text-gray-900 sm:text-xl">
                             {`${member.first_name} ${member.last_name}`}
                           </h2>
                         </div>
@@ -220,136 +220,140 @@ export default function Members() {
                           <Trash2 size={20} />
                         </button>
                       </div>
-
-                      <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 min-[420px]:grid-cols-2">
-                        <div className="min-w-0">
-                          <dt className="flex items-center gap-1.5 text-sm font-semibold text-teal-800">
-                            <IdCard size={16} aria-hidden="true" />
-                            Member ID
-                          </dt>
-                          <dd className="mt-1 break-words text-base text-gray-900">
-                            {member.id}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="flex items-center gap-1.5 text-sm font-semibold text-teal-800">
-                            <Phone size={15} aria-hidden="true" />
-                            Mobile
-                          </dt>
-                          <dd className="mt-1 break-words text-base text-gray-900">
-                            {member.phone || "—"}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="text-sm font-semibold text-teal-800">
-                            Gender
-                          </dt>
-                          <dd className="mt-1 break-words text-base text-gray-900">
-                            {member.gender || "—"}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="flex items-center gap-1.5 text-sm font-semibold text-teal-800">
-                            <CalendarDays size={15} aria-hidden="true" />
-                            Join Date
-                          </dt>
-                          <dd className="mt-1 break-words text-base font-semibold text-emerald-700">
-                            {formatDate(member.join_date) || "—"}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="text-sm font-semibold text-teal-800">
-                            Plan
-                          </dt>
-                          <dd className="mt-1 break-words text-base text-gray-900">
-                            {getLatestMembership(member.id)?.planname || "No plan"}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="text-sm font-semibold text-teal-800">
-                            Plan expiry
-                          </dt>
-                          <dd className="mt-1 break-words text-base font-semibold text-emerald-700">
-                            {formatDate(getLatestMembership(member.id)?.end_date) ||
-                              "—"}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="text-sm font-semibold text-teal-800">
-                            Payment status
-                          </dt>
-                          <dd className="mt-1 break-words text-base text-gray-900">
-                            {getLatestMembershipPaymentSummary(member.id)
-                              ?.paymentStatus ||
-                              "—"}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="text-sm font-semibold text-teal-800">
-                            Amount due
-                          </dt>
-                          <dd className="mt-1 break-words text-base font-semibold text-red-700">
-                            {getLatestMembershipPaymentSummary(member.id)
-                              ? `₹${getLatestMembershipPaymentSummary(member.id).dueAmount}`
-                              : "—"}
-                          </dd>
-                        </div>
-                        <div className="min-w-0">
-                          <dt className="text-sm font-semibold text-teal-800">
-                            Amount paid
-                          </dt>
-                          <dd className="mt-1 break-words text-base text-gray-900">
-                            {getLatestMembership(member.id)
-                              ? `₹${getLatestMembership(member.id).amount_paid}`
-                              : "—"}
-                          </dd>
-                        </div>
-                      </dl>
                     </div>
                   </div>
 
+                  <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-4">
+                    <div className="min-w-0">
+                      <dt className="flex flex-wrap items-center gap-1 text-xs font-semibold text-teal-800 sm:gap-1.5 sm:text-sm">
+                        <IdCard size={16} aria-hidden="true" />
+                        Member ID
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
+                        {member.id}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="flex flex-wrap items-center gap-1 text-xs font-semibold text-teal-800 sm:gap-1.5 sm:text-sm">
+                        <Phone size={15} aria-hidden="true" />
+                        Mobile
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
+                        {member.phone || "—"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-teal-800 sm:text-sm">
+                        Gender
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
+                        {member.gender || "—"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="flex flex-wrap items-center gap-1 text-xs font-semibold text-teal-800 sm:gap-1.5 sm:text-sm">
+                        <CalendarDays size={15} aria-hidden="true" />
+                        Join Date
+                      </dt>
+                      <dd className="mt-1 break-words text-sm font-semibold text-emerald-700 sm:text-base">
+                        {formatDate(member.join_date) || "—"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-teal-800 sm:text-sm">
+                        Plan
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
+                        {getLatestMembership(member.id)?.planname || "No plan"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-teal-800 sm:text-sm">
+                        Plan expiry
+                      </dt>
+                      <dd className="mt-1 break-words text-sm font-semibold text-emerald-700 sm:text-base">
+                        {formatDate(getLatestMembership(member.id)?.end_date) ||
+                          "—"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-teal-800 sm:text-sm">
+                        Payment status
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
+                        {getLatestMembershipPaymentSummary(member.id)
+                          ?.paymentStatus ||
+                          "—"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-teal-800 sm:text-sm">
+                        Amount due
+                      </dt>
+                      <dd className="mt-1 break-words text-sm font-semibold text-red-700 sm:text-base">
+                        {getLatestMembershipPaymentSummary(member.id)
+                          ? `₹${getLatestMembershipPaymentSummary(member.id).dueAmount}`
+                          : "—"}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-teal-800 sm:text-sm">
+                        Amount paid
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-gray-900 sm:text-base">
+                        {getLatestMembership(member.id)
+                          ? `₹${getLatestMembership(member.id).amount_paid}`
+                          : "—"}
+                      </dd>
+                    </div>
+                  </dl>
+
                   <div className="mt-5 grid grid-cols-4 border-t border-gray-200 pt-3">
                     <button
+                      aria-label={`Edit ${member.first_name} ${member.last_name}`}
                       onClick={() => {
                         setIsEdit(true);
                         setSelectedMember(member.id);
                         setOpenMemberModal(true);
                       }}
-                      className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-medium text-gray-600 transition hover:bg-emerald-50 hover:text-emerald-800 sm:flex-row sm:gap-2 sm:text-sm"
+                      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-gray-600 transition hover:bg-emerald-50 hover:text-emerald-800 sm:px-1 sm:text-xs"
                     >
                       <Pencil size={18} aria-hidden="true" />
                       Edit
                     </button>
                     <button
+                      aria-label={`View details for ${member.first_name} ${member.last_name}`}
                       onClick={() => {
                         setSelectedMember(member.id);
                         setOpenViewModal(true);
                       }}
-                      className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-medium text-gray-600 transition hover:bg-emerald-50 hover:text-emerald-800 sm:flex-row sm:gap-2 sm:text-sm"
+                      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-gray-600 transition hover:bg-emerald-50 hover:text-emerald-800 sm:px-1 sm:text-xs"
                     >
                       <Eye size={18} aria-hidden="true" />
-                      View details
+                      View
                     </button>
                     <button
+                      aria-label={`${isCurrentMembership(getLatestMembership(member.id)) ? "Renew plan for" : "Assign plan to"} ${member.first_name} ${member.last_name}`}
                       onClick={() => {
                         setIsEditMembership(false);
                         setSelectedMembership(null);
                         setSelectedMemberForMembership(member.id);
                         setOpenMembershipModal(true);
                       }}
-                      className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 sm:flex-row sm:gap-2 sm:text-sm"
+                      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-emerald-700 transition hover:bg-emerald-50 sm:px-1 sm:text-xs"
                     >
                       <IdCard size={18} aria-hidden="true" />
                       {isCurrentMembership(getLatestMembership(member.id))
-                        ? "Renew plan"
-                        : "Assign plan"}
+                        ? "Renew"
+                        : "Assign"}
                     </button>
                     <button
+                      aria-label={`Delete ${member.first_name} ${member.last_name}`}
                       onClick={() => {
                         setSelectedMember(member.id);
                         setOpenDeleteModal(true);
                       }}
-                      className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-xs font-medium text-red-600 transition hover:bg-red-50 sm:flex-row sm:gap-2 sm:text-sm"
+                      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-red-600 transition hover:bg-red-50 sm:px-1 sm:text-xs"
                     >
                       <Trash2 size={18} aria-hidden="true" />
                       Delete
