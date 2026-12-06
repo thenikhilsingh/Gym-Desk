@@ -480,9 +480,10 @@ export default function Members() {
                     </div>
                   </dl>
 
-                  <div className="mt-5 grid grid-cols-6 border-t border-gray-200 pt-3">
+                  <div className="mt-5 grid grid-cols-5 border-t border-gray-200 pt-3">
                     <button
-                      aria-label={`Edit ${member.first_name} ${member.last_name}`}
+                      type="button"
+                      aria-label={`Edit ${fullName}`}
                       onClick={() => {
                         setIsEdit(true);
                         setSelectedMember(member.id);
@@ -494,7 +495,8 @@ export default function Members() {
                       Edit
                     </button>
                     <button
-                      aria-label={`View details for ${member.first_name} ${member.last_name}`}
+                      type="button"
+                      aria-label={`View details for ${fullName}`}
                       onClick={() => {
                         setSelectedMember(member.id);
                         setOpenViewModal(true);
@@ -550,6 +552,7 @@ export default function Members() {
                       </button>
                     )}
                     <button
+                      type="button"
                       aria-label={`${isActiveMembership ? "Renew plan for" : "Assign plan to"} ${fullName}`}
                       onClick={() => {
                         setIsEditMembership(false);
@@ -560,20 +563,7 @@ export default function Members() {
                       className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-emerald-700 transition hover:bg-emerald-50 sm:px-1 sm:text-xs"
                     >
                       <IdCard size={18} aria-hidden="true" />
-                      {isActiveMembership
-                        ? "Renew"
-                        : "Assign"}
-                    </button>
-                    <button
-                      aria-label={`Delete ${member.first_name} ${member.last_name}`}
-                      onClick={() => {
-                        setSelectedMember(member.id);
-                        setOpenDeleteModal(true);
-                      }}
-                      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 text-[10px] font-medium text-red-600 transition hover:bg-red-50 sm:px-1 sm:text-xs"
-                    >
-                      <Trash2 size={18} aria-hidden="true" />
-                      Delete
+                      {isActiveMembership ? "Renew" : "Assign"}
                     </button>
                   </div>
                 </div>
