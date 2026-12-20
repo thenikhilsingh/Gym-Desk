@@ -19,7 +19,7 @@ const emptyToNull = (value) =>
 
 const getAllMembers = async (req, res) => {
   try {
-    const allMembers = await getMembers();
+    const allMembers = await getMembers(req.userId);
     return res
       .status(200)
       .json({ message: "members fetched successfully", allMembers });
@@ -58,7 +58,7 @@ const addMember = async (req, res) => {
 
     let selectedPlan = null;
     if (planId) {
-      selectedPlan = await getPlanById(planId);
+      selectedPlan = await getPlanById(planId, req.userId);
       if (!selectedPlan || !selectedPlan.is_active) {
         return res.status(400).json({
           message: "Select an active membership plan.",
@@ -122,7 +122,7 @@ const addMember = async (req, res) => {
     if (selectedPlan) {
       const totalAmount = Number(selectedPlan.price);
       const paidAmount = Number(amountPaid);
-      const result = await createMemberWithMembership(memberData, {
+      const result = await createMemberWithMembership(req.userId, memberData, {
         planId: selectedPlan.id,
         duration: selectedPlan.duration,
         startDate,
@@ -141,6 +141,7 @@ const addMember = async (req, res) => {
     }
 
     const member = await createMember(
+      req.userId,
       firstName,
       lastName,
       phone,
@@ -199,7 +200,7 @@ const editMember = async (req, res) => {
     } = req.body;
     const { memberId } = req.params;
 
-    const member = await getMemberById(memberId);
+    const member = await getMemberById(memberId, req.userId);
     if (!member) {
       return res.status(404).json({
         message: "Member not found",
@@ -224,6 +225,7 @@ const editMember = async (req, res) => {
 
     const updateMember = await updateMemberById(
       memberId,
+      req.userId,
       firstName ?? null,
       lastName ?? null,
       phone ?? null,
@@ -265,7 +267,12 @@ const editMember = async (req, res) => {
 const getMemberDetails = async (req, res) => {
   try {
     const { memberId } = req.params;
-    const member = await getMemberById(memberId);
+    const member = await getMemberById(memberId, req.userId);
+    if (!member) {
+      return res.status(404).json({
+        message: "Member not found",
+      });
+    }
     return res
       .status(200)
       .json({ message: "member fetched successfully", member });
@@ -283,14 +290,14 @@ const deleteMember = async (req, res) => {
       });
     }
     const { memberId } = req.params;
-    const member = await getMemberById(memberId);
+    const member = await getMemberById(memberId, req.userId);
     if (!member) {
       return res.status(404).json({
         message: "Member not found",
       });
     }
 
-    const deletedMember = await deleteMemberById(memberId);
+    const deletedMember = await deleteMemberById(memberId, req.userId);
     if (!deletedMember) {
       return res.status(404).json({
         message: "Member not found",
@@ -334,7 +341,7 @@ const getMembersStats = async (req, res) => {
       });
     }
 
-    const stats = await getMembersModuleStatsValues();
+    const stats = await getMembersModuleStatsValues(req.userId);
 
     return res.status(200).json({
       success: true,

@@ -19,6 +19,7 @@ const createPlan = async (req, res) => {
     }
 
     const createdPlan = await addPlan(
+      req.userId,
       planName,
       duration,
       price,
@@ -35,7 +36,7 @@ const createPlan = async (req, res) => {
 
 const getPlans = async (req, res) => {
   try {
-    const plans = await getAllPlans();
+    const plans = await getAllPlans(req.userId);
     return res
       .status(200)
       .json({ message: "plan fetched successfully", plans });
@@ -47,7 +48,7 @@ const getPlans = async (req, res) => {
 
 const getStatsCardCount = async (req, res) => {
   try {
-    const stats = await getPlanStats();
+    const stats = await getPlanStats(req.userId);
     return res
       .status(200)
       .json({ message: "Stats fetched successfully", stats });
@@ -70,12 +71,16 @@ const updatePlan = async (req, res) => {
 
     const updatedPlan = await editPlanById(
       planId,
+      req.userId,
       planName,
       duration,
       price,
       description,
       isActive,
     );
+    if (!updatedPlan) {
+      return res.status(404).json({ message: "Plan not found." });
+    }
     return res
       .status(200)
       .json({ message: "plan updated successfully", updatedPlan });
@@ -88,7 +93,10 @@ const updatePlan = async (req, res) => {
 const getPlan = async (req, res) => {
   try {
     const { planId } = req.params;
-    const plan = await getPlanById(planId);
+    const plan = await getPlanById(planId, req.userId);
+    if (!plan) {
+      return res.status(404).json({ message: "Plan not found." });
+    }
     return res.status(200).json({ message: "plan fetched successfully", plan });
   } catch (error) {
     console.log(error);
@@ -106,7 +114,14 @@ const editActiveStatus = async (req, res) => {
       });
     }
 
-    const updateStatus = await updateIsActiveToggle(planId, isActive);
+    const updateStatus = await updateIsActiveToggle(
+      planId,
+      req.userId,
+      isActive,
+    );
+    if (!updateStatus) {
+      return res.status(404).json({ message: "Plan not found." });
+    }
     return res
       .status(200)
       .json({ message: "isActive toggle updated successfully", updateStatus });
@@ -125,7 +140,10 @@ const deletePlan = async (req, res) => {
         message: "Only admins are allowed.",
       });
     }
-    const deletedPlan = await deletePlanById(planId);
+    const deletedPlan = await deletePlanById(planId, req.userId);
+    if (!deletedPlan) {
+      return res.status(404).json({ message: "Plan not found." });
+    }
     return res
       .status(200)
       .json({ message: "plan deleted successfully", deletedPlan });

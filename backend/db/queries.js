@@ -5,6 +5,18 @@ const getUserbyEmail = async (email) => {
   return user.rows[0];
 };
 
+const createUser = async (firstName, lastName, email, password) => {
+  const user = await pool.query(
+    `
+    INSERT INTO users (first_name, last_name, email, password, is_admin)
+    VALUES ($1, $2, $3, $4, TRUE)
+    RETURNING id, email, is_admin
+    `,
+    [firstName, lastName, email, password],
+  );
+  return user.rows[0];
+};
+
 const getUserbyEmailButWithoutPassword = async (email) => {
   const user = await pool.query(
     "SELECT id,first_name,last_name,email,is_admin,created_at FROM users WHERE email=$1",
@@ -13,36 +25,53 @@ const getUserbyEmailButWithoutPassword = async (email) => {
   return user.rows[0];
 };
 
-const addPlan = async (planName, duration, price, description, isActive) => {
+const addPlan = async (
+  ownerUserId,
+  planName,
+  duration,
+  price,
+  description,
+  isActive,
+) => {
   const create = await pool.query(
     `
-    INSERT INTO plans (plan_name, duration, price, description, is_active)
-    VALUES($1,$2,$3,$4,$5)
+    INSERT INTO plans (
+      owner_user_id, plan_name, duration, price, description, is_active
+    )
+    VALUES($1,$2,$3,$4,$5,$6)
     RETURNING *
     `,
-    [planName, duration, price, description, isActive],
+    [ownerUserId, planName, duration, price, description, isActive],
   );
   return create.rows[0];
 };
 
-const getAllPlans = async () => {
-  const plans = await pool.query("SELECT * FROM plans");
+const getAllPlans = async (ownerUserId) => {
+  const plans = await pool.query(
+    "SELECT * FROM plans WHERE owner_user_id=$1",
+    [ownerUserId],
+  );
   return plans.rows;
 };
 
-const getPlanStats = async () => {
-  const result = await pool.query(`
+const getPlanStats = async (ownerUserId) => {
+  const result = await pool.query(
+    `
     SELECT
       MIN(price) AS lowest_price,
       MAX(duration) AS longest_duration
-    FROM plans;
-  `);
+    FROM plans
+    WHERE owner_user_id=$1;
+  `,
+    [ownerUserId],
+  );
 
   return result.rows[0];
 };
 
 const editPlanById = async (
   planId,
+  ownerUserId,
   planName,
   duration,
   price,
@@ -52,53 +81,60 @@ const editPlanById = async (
   const update = await pool.query(
     `
     UPDATE plans
-    SET plan_name = COALESCE($2, plan_name),
-  duration = COALESCE($3, duration),
-  price = COALESCE($4, price),
-  description = COALESCE($5, description),
-  is_active = COALESCE($6, is_active),
+    SET plan_name = COALESCE($3, plan_name),
+  duration = COALESCE($4, duration),
+  price = COALESCE($5, price),
+  description = COALESCE($6, description),
+  is_active = COALESCE($7, is_active),
     updated_at = CURRENT_TIMESTAMP
-    WHERE id=$1
+    WHERE id=$1 AND owner_user_id=$2
     RETURNING *
     `,
-    [planId, planName, duration, price, description, isActive],
+    [planId, ownerUserId, planName, duration, price, description, isActive],
   );
   return update.rows[0];
 };
 
-const getPlanById = async (planId) => {
-  const plan = await pool.query("SELECT * FROM plans WHERE id=$1", [planId]);
+const getPlanById = async (planId, ownerUserId) => {
+  const plan = await pool.query(
+    "SELECT * FROM plans WHERE id=$1 AND owner_user_id=$2",
+    [planId, ownerUserId],
+  );
   return plan.rows[0];
 };
 
-const updateIsActiveToggle = async (planId, isActive) => {
+const updateIsActiveToggle = async (planId, ownerUserId, isActive) => {
   const toggle = await pool.query(
     `
     UPDATE plans
-    SET is_active=$2,
+    SET is_active=$3,
     updated_at=CURRENT_TIMESTAMP
-    WHERE id=$1
+    WHERE id=$1 AND owner_user_id=$2
     RETURNING *
     `,
-    [planId, isActive],
+    [planId, ownerUserId, isActive],
   );
   return toggle.rows[0];
 };
 
-const deletePlanById = async (planId) => {
+const deletePlanById = async (planId, ownerUserId) => {
   const deletePlan = await pool.query(
-    "DELETE FROM plans WHERE id=$1 RETURNING *",
-    [planId],
+    "DELETE FROM plans WHERE id=$1 AND owner_user_id=$2 RETURNING *",
+    [planId, ownerUserId],
   );
   return deletePlan.rows[0];
 };
 
-const getMembers = async () => {
-  const members = await pool.query("SELECT * FROM members");
+const getMembers = async (ownerUserId) => {
+  const members = await pool.query(
+    "SELECT * FROM members WHERE owner_user_id=$1",
+    [ownerUserId],
+  );
   return members.rows;
 };
 
 const createMember = async (
+  ownerUserId,
   firstName,
   lastName,
   phone,
@@ -115,11 +151,12 @@ const createMember = async (
 ) => {
   const member = await pool.query(
     `
-     INSERT INTO members (first_name, last_name, phone, gender, date_of_birth, address,emergency_contact_name, emergency_contact_phone, join_date, height, weight, profile_image_url,profile_image_public_id)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,COALESCE($9, CURRENT_DATE),$10,$11,$12,$13)
+     INSERT INTO members (owner_user_id, first_name, last_name, phone, gender, date_of_birth, address,emergency_contact_name, emergency_contact_phone, join_date, height, weight, profile_image_url,profile_image_public_id)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10, CURRENT_DATE),$11,$12,$13,$14)
     RETURNING *
     `,
     [
+      ownerUserId,
       firstName,
       lastName,
       phone,
@@ -139,6 +176,7 @@ const createMember = async (
 };
 
 const createMemberWithMembership = async (
+  ownerUserId,
   memberData,
   membershipData,
 ) => {
@@ -149,17 +187,18 @@ const createMemberWithMembership = async (
     const memberResult = await client.query(
       `
       INSERT INTO members (
-        first_name, last_name, phone, gender, date_of_birth, address,
+        owner_user_id, first_name, last_name, phone, gender, date_of_birth, address,
         emergency_contact_name, emergency_contact_phone, join_date,
         height, weight, profile_image_url, profile_image_public_id
       )
       VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8,
-        COALESCE($9, CURRENT_DATE), $10, $11, $12, $13
+        $1, $2, $3, $4, $5, $6, $7, $8, $9,
+        COALESCE($10, CURRENT_DATE), $11, $12, $13, $14
       )
       RETURNING *
       `,
       [
+        ownerUserId,
         memberData.firstName,
         memberData.lastName,
         memberData.phone,
@@ -180,17 +219,20 @@ const createMemberWithMembership = async (
     const membershipResult = await client.query(
       `
       INSERT INTO member_memberships (
-        member_id, plan_id, start_date, end_date, total_amount,
+        owner_user_id, member_id, plan_id, start_date, end_date, total_amount,
         amount_paid, payment_status, notes
       )
-      VALUES (
-        $1, $2, $3,
-        ($3::date + make_interval(months => $4))::date,
-        $5, $6, $7, $8
+      SELECT
+        $1, $2, $3, $4,
+        ($4::date + make_interval(months => $5))::date,
+        $6, $7, $8, $9
+      WHERE EXISTS (
+        SELECT 1 FROM plans WHERE id=$3 AND owner_user_id=$1
       )
       RETURNING *
       `,
       [
+        ownerUserId,
         member.id,
         membershipData.planId,
         membershipData.startDate,
@@ -201,6 +243,9 @@ const createMemberWithMembership = async (
         membershipData.notes,
       ],
     );
+    if (!membershipResult.rows[0]) {
+      throw new Error("Selected plan is no longer available for this account.");
+    }
 
     await client.query("COMMIT");
     return { member, membership: membershipResult.rows[0] };
@@ -214,6 +259,7 @@ const createMemberWithMembership = async (
 
 const updateMemberById = async (
   memberId,
+  ownerUserId,
   firstName,
   lastName,
   phone,
@@ -248,7 +294,7 @@ weight = CASE WHEN $17 THEN $12 ELSE weight END,
 profile_image_url = COALESCE($13, profile_image_url),
 profile_image_public_id = COALESCE($14, profile_image_public_id),
 updated_at=CURRENT_TIMESTAMP
-WHERE id=$1 RETURNING *
+WHERE id=$1 AND owner_user_id=$18 RETURNING *
     `,
     [
       memberId,
@@ -268,26 +314,28 @@ WHERE id=$1 RETURNING *
       dobProvided,
       heightProvided,
       weightProvided,
+      ownerUserId,
     ],
   );
   return updatedMember.rows[0];
 };
 
-const getMemberById = async (memberId) => {
-  const member = await pool.query("SELECT * FROM members WHERE id=$1", [
-    memberId,
-  ]);
+const getMemberById = async (memberId, ownerUserId) => {
+  const member = await pool.query(
+    "SELECT * FROM members WHERE id=$1 AND owner_user_id=$2",
+    [memberId, ownerUserId],
+  );
   return member.rows[0];
 };
 
-const deleteMemberById = async (memberId) => {
+const deleteMemberById = async (memberId, ownerUserId) => {
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
     const memberResult = await client.query(
-      "SELECT * FROM members WHERE id=$1 FOR UPDATE",
-      [memberId],
+      "SELECT * FROM members WHERE id=$1 AND owner_user_id=$2 FOR UPDATE",
+      [memberId, ownerUserId],
     );
     if (!memberResult.rows[0]) {
       await client.query("ROLLBACK");
@@ -295,12 +343,12 @@ const deleteMemberById = async (memberId) => {
     }
 
     await client.query(
-      "DELETE FROM member_memberships WHERE member_id=$1",
-      [memberId],
+      "DELETE FROM member_memberships WHERE member_id=$1 AND owner_user_id=$2",
+      [memberId, ownerUserId],
     );
     const deletedMember = await client.query(
-      "DELETE FROM members WHERE id=$1 RETURNING *",
-      [memberId],
+      "DELETE FROM members WHERE id=$1 AND owner_user_id=$2 RETURNING *",
+      [memberId, ownerUserId],
     );
 
     await client.query("COMMIT");
@@ -313,8 +361,9 @@ const deleteMemberById = async (memberId) => {
   }
 };
 
-const getAllMemberships = async () => {
-  const memberships = await pool.query(`
+const getAllMemberships = async (ownerUserId) => {
+  const memberships = await pool.query(
+    `
     SELECT member_memberships.*,
     members.first_name AS memberFirstName,
     members.last_name AS memberLastName,
@@ -322,11 +371,17 @@ const getAllMemberships = async () => {
     FROM member_memberships
     JOIN members ON member_memberships.member_id=members.id
     JOIN plans ON member_memberships.plan_id=plans.id
-    `);
+    WHERE member_memberships.owner_user_id=$1
+    AND members.owner_user_id=$1
+    AND plans.owner_user_id=$1
+    `,
+    [ownerUserId],
+  );
   return memberships.rows;
 };
 
 const Addmembership = async (
+  ownerUserId,
   memberId,
   planId,
   startDate,
@@ -339,13 +394,20 @@ const Addmembership = async (
   const membership = await pool.query(
     `
     INSERT INTO member_memberships (
-      member_id, plan_id, start_date, end_date, total_amount,
+      owner_user_id, member_id, plan_id, start_date, end_date, total_amount,
       amount_paid, payment_status, notes
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
+    WHERE EXISTS (
+      SELECT 1 FROM members WHERE id=$2 AND owner_user_id=$1
+    )
+    AND EXISTS (
+      SELECT 1 FROM plans WHERE id=$3 AND owner_user_id=$1
+    )
     RETURNING *
     `,
     [
+      ownerUserId,
       memberId,
       planId,
       startDate,
@@ -359,38 +421,40 @@ const Addmembership = async (
   return membership.rows[0];
 };
 
-const getActiveMembershipByMemberId = async (memberId) => {
+const getActiveMembershipByMemberId = async (memberId, ownerUserId) => {
   const activeMembership = await pool.query(
     `
 SELECT *
 FROM member_memberships
 WHERE member_id = $1
+AND owner_user_id = $2
 AND is_cancelled = FALSE
 AND end_date >= CURRENT_DATE;
     `,
-    [memberId],
+    [memberId, ownerUserId],
   );
   return activeMembership.rows[0];
 };
 
-const getMemberOfTheMembershipById = async (membershipId) => {
+const getMemberOfTheMembershipById = async (membershipId, ownerUserId) => {
   const member = await pool.query(
-    "SELECT member_id FROM member_memberships WHERE id=$1",
-    [membershipId],
+    "SELECT member_id FROM member_memberships WHERE id=$1 AND owner_user_id=$2",
+    [membershipId, ownerUserId],
   );
   return member.rows[0];
 };
 
-const getStartDateOfTheMembershipById = async (membershipId) => {
+const getStartDateOfTheMembershipById = async (membershipId, ownerUserId) => {
   const startDate = await pool.query(
-    "SELECT start_date FROM member_memberships WHERE id=$1",
-    [membershipId],
+    "SELECT start_date FROM member_memberships WHERE id=$1 AND owner_user_id=$2",
+    [membershipId, ownerUserId],
   );
   return startDate.rows[0];
 };
 
 const updateMembershipById = async (
   membershipId,
+  ownerUserId,
   memberId,
   planId,
   startDate,
@@ -412,7 +476,7 @@ const updateMembershipById = async (
     payment_status=COALESCE($8, payment_status),
     notes=COALESCE($9, notes),
     updated_at=CURRENT_TIMESTAMP
-    WHERE id=$1 RETURNING *
+    WHERE id=$1 AND owner_user_id=$10 RETURNING *
     `,
     [
       membershipId,
@@ -424,70 +488,91 @@ const updateMembershipById = async (
       amountPaid,
       paymentStatus,
       notes,
+      ownerUserId,
     ],
   );
   return membership.rows[0];
 };
 
-const getMembershipById = async (membershipId) => {
+const getMembershipById = async (membershipId, ownerUserId) => {
   const membership = await pool.query(
-    "SELECT * FROM member_memberships WHERE id=$1",
-    [membershipId],
+    "SELECT * FROM member_memberships WHERE id=$1 AND owner_user_id=$2",
+    [membershipId, ownerUserId],
   );
   return membership.rows[0];
 };
 
-const cancelMembershipById = async (membershipId) => {
+const cancelMembershipById = async (membershipId, ownerUserId) => {
   const membership = await pool.query(
     `
     UPDATE member_memberships
     SET is_cancelled=true,
     updated_at=CURRENT_TIMESTAMP
-    WHERE id=$1 RETURNING *
+    WHERE id=$1 AND owner_user_id=$2 RETURNING *
     `,
-    [membershipId],
+    [membershipId, ownerUserId],
   );
   return membership.rows[0];
 };
 
-const getMembersModuleStatsValues = async () => {
-  const activeMembers = await pool.query(`
+const getMembersModuleStatsValues = async (ownerUserId) => {
+  const activeMembers = await pool.query(
+    `
 SELECT COUNT(*) AS active_members
 FROM member_memberships
-WHERE is_cancelled = FALSE
+WHERE owner_user_id=$1
+AND is_cancelled = FALSE
 AND end_date >= CURRENT_DATE;
-    `);
+    `,
+    [ownerUserId],
+  );
 
-  const expiredMembers = await pool.query(`
+  const expiredMembers = await pool.query(
+    `
 SELECT COUNT(*) AS expired_members
 FROM member_memberships
-WHERE is_cancelled = FALSE
+WHERE owner_user_id=$1
+AND is_cancelled = FALSE
 AND end_date < CURRENT_DATE;
-  `);
+  `,
+    [ownerUserId],
+  );
   return {
     totalActiveMembers: activeMembers.rows[0],
     totalexpiredMembers: expiredMembers.rows[0],
   };
 };
 
-const getMembershipsModuleStatsValue = async () => {
-  const activeMembership = await pool.query(`
+const getMembershipsModuleStatsValue = async (ownerUserId) => {
+  const activeMembership = await pool.query(
+    `
 SELECT COUNT(*) AS active_memberships
 FROM member_memberships
-WHERE is_cancelled = FALSE
+WHERE owner_user_id=$1
+AND is_cancelled = FALSE
 AND end_date >= CURRENT_DATE;
-    `);
-  const expiredMemberships = await pool.query(`
+    `,
+    [ownerUserId],
+  );
+  const expiredMemberships = await pool.query(
+    `
 SELECT COUNT(*) AS expired_memberships
 FROM member_memberships
-WHERE is_cancelled = FALSE
+WHERE owner_user_id=$1
+AND is_cancelled = FALSE
 AND end_date < CURRENT_DATE;
-  `);
-  const totalRevenue = await pool.query(`
+  `,
+    [ownerUserId],
+  );
+  const totalRevenue = await pool.query(
+    `
 SELECT COALESCE(SUM(amount_paid), 0) AS total_revenue
 FROM member_memberships
-WHERE payment_status = 'Paid';
-    `);
+WHERE owner_user_id=$1
+AND payment_status = 'Paid';
+    `,
+    [ownerUserId],
+  );
   return {
     totalActiveMemberships: Number(activeMembership.rows[0].active_memberships),
     totalExpiredMemberships: Number(
@@ -499,6 +584,7 @@ WHERE payment_status = 'Paid';
 
 module.exports = {
   getUserbyEmail,
+  createUser,
   getUserbyEmailButWithoutPassword,
   addPlan,
   getAllPlans,

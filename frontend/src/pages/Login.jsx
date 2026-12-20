@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { AuthContext } from "../context/AuthContext";
 import { toast } from "react-toastify";
@@ -170,6 +170,15 @@ export default function Login() {
                 {loading ? "Logging In..." : "Log In"}
               </button>
             </form>
+            <p className="mt-6 text-center text-sm text-gray-500">
+              Need an administrator account?{" "}
+              <Link
+                to="/signup"
+                className="font-medium text-black underline underline-offset-4"
+              >
+                Sign up
+              </Link>
+            </p>
           </div>
         </div>
       </div>

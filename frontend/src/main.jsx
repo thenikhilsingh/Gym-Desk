@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import Login from "./pages/Login.jsx";
+import Signup from "./pages/Signup.jsx";
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -23,6 +24,7 @@ const router = createBrowserRouter(
     <>
       {/* Auth Routes */}
       <Route path="/" element={<Login />}></Route>
+      <Route path="/signup" element={<Signup />}></Route>
       <Route path="/logout" element={<Logout />}></Route>
       {/* Admin Routes */}
       <Route path="/admin" element={<Admin />}>
