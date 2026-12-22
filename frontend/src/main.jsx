@@ -17,6 +17,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Members from "./pages/admin/Members.jsx";
+import ChangePassword from "./pages/admin/ChangePassword.jsx";
 import BackendStartupGate from "./components/BackendStartupGate.jsx";
 
 const router = createBrowserRouter(
@@ -30,6 +31,7 @@ const router = createBrowserRouter(
       <Route path="/admin" element={<Admin />}>
         <Route index element={<AdminDashboard />}></Route>
         <Route path="members" element={<Members />}></Route>
+        <Route path="change-password" element={<ChangePassword />}></Route>
       </Route>
       {/* Error Route */}
       <Route path="*" element={<Error />}></Route>

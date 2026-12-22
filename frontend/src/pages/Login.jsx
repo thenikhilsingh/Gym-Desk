@@ -121,16 +121,7 @@ export default function Login() {
 
               {/* Password */}
               <div>
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium">Password</label>
-
-                  <button
-                    type="button"
-                    className="text-sm text-gray-500 hover:text-black"
-                  >
-                    Forgot Password?
-                  </button>
-                </div>
+                <label className="text-sm font-medium">Password</label>
 
                 <div className="relative mt-2">
                   <input

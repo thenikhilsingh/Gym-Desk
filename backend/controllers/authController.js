@@ -1,4 +1,8 @@
-const { getUserbyEmail, createUser } = require("../db/queries");
+const {
+  getUserbyEmail,
+  createUser,
+  updateUserPassword,
+} = require("../db/queries");
 const bcrypt = require("bcryptjs");
 const { validationResult } = require("../validators/authValidator");
 const jwt = require("jsonwebtoken");
@@ -120,4 +124,26 @@ const user = async (req, res) => {
   }
 };
 
-module.exports = { register, login, user };
+const changePassword = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  try {
+    const salt = await bcrypt.genSalt();
+    const hashedPassword = await bcrypt.hash(req.body.newPassword, salt);
+    const updatedUser = await updateUserPassword(req.userId, hashedPassword);
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: "Administrator account not found." });
+    }
+
+    return res.status(200).json({ message: "Password changed successfully." });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Unable to change password." });
+  }
+};
+
+module.exports = { register, login, user, changePassword };

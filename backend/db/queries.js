@@ -17,6 +17,14 @@ const createUser = async (firstName, lastName, email, password) => {
   return user.rows[0];
 };
 
+const updateUserPassword = async (userId, password) => {
+  const result = await pool.query(
+    "UPDATE users SET password=$1 WHERE id=$2 RETURNING id",
+    [password, userId],
+  );
+  return result.rows[0];
+};
+
 const getUserbyEmailButWithoutPassword = async (email) => {
   const user = await pool.query(
     "SELECT id,first_name,last_name,email,is_admin,created_at FROM users WHERE email=$1",
@@ -585,6 +593,7 @@ AND payment_status = 'Paid';
 module.exports = {
   getUserbyEmail,
   createUser,
+  updateUserPassword,
   getUserbyEmailButWithoutPassword,
   addPlan,
   getAllPlans,

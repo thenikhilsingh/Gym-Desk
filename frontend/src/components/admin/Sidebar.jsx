@@ -4,6 +4,7 @@ import {
   Dumbbell,
   LayoutDashboard,
   Users,
+  KeyRound,
   // CalendarCheck2,
   // UserCog,
   // BarChart3,
@@ -23,6 +24,11 @@ const menuItems = [
     title: "Members",
     icon: <Users size={20} />,
     path: "/admin/members",
+  },
+  {
+    title: "Change Password",
+    icon: <KeyRound size={20} />,
+    path: "/admin/change-password",
   },
 ];
 
